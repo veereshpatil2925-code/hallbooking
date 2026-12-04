@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Monthly report')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="m-0">Monthly report</h2>
+        <div class="d-flex align-items-center gap-2 no-print">
+            <a class="btn btn-sm" th:href="@{/admin/report(month=${prevMonth})}" aria-label="Previous month">&lsaquo;</a>
+            <strong class="px-2" th:text="${monthLabel}">November 2026</strong>
+            <a class="btn btn-sm" th:href="@{/admin/report(month=${nextMonth})}" aria-label="Next month">&rsaquo;</a>
+            <button type="button" class="btn btn-sm" onclick="window.print()">Print</button>
+            <a class="btn btn-sm" th:href="@{/admin}">Dashboard</a>
+        </div>
+    </div>
+    <p class="text-muted">Counted by event date. "Collected" is money paid online for confirmed bookings, plus what was kept from cancellations.</p>
+
+    <!-- Summary -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-lg-2"><div class="card h-100"><div class="card-body">
+            <div class="small text-muted">Bookings</div><div class="fs-2" th:text="${r.bookings()}">0</div></div></div></div>
+        <div class="col-6 col-md-4 col-lg-2"><div class="card h-100"><div class="card-body">
+            <div class="small text-muted">Confirmed</div><div class="fs-2 text-success" th:text="${r.confirmed()}">0</div></div></div></div>
+        <div class="col-6 col-md-4 col-lg-2"><div class="card h-100"><div class="card-body">
+            <div class="small text-muted">Waiting</div><div class="fs-2" th:text="${r.waiting()}">0</div></div></div></div>
+        <div class="col-6 col-md-4 col-lg-2"><div class="card h-100"><div class="card-body">
+            <div class="small text-muted">Cancelled / rejected</div><div class="fs-2 text-danger" th:text="${r.cancelled()}">0</div></div></div></div>
+        <div class="col-6 col-md-4 col-lg-2"><div class="card h-100"><div class="card-body">
+            <div class="small text-muted">Confirmed value</div><div class="fs-2" th:text="${'₹' + #numbers.formatDecimal(r.confirmedValue(), 1, 'COMMA', 0, 'POINT')}">₹0</div></div></div></div>
+        <div class="col-6 col-md-4 col-lg-2"><div class="card h-100"><div class="card-body">
+            <div class="small text-muted">Collected</div><div class="fs-2" th:text="${'₹' + #numbers.formatDecimal(r.collected(), 1, 'COMMA', 0, 'POINT')}">₹0</div></div></div></div>
+    </div>
+    <p class="mb-4">Average booking value: <strong th:text="${'₹' + #numbers.formatDecimal(r.averageValue(), 1, 'COMMA', 0, 'POINT')}">₹0</strong></p>
+
+    <div class="row g-4">
+        <!-- Busiest halls -->
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-body">
+                <h5>Busiest halls</h5>
+                <p class="text-muted small" th:if="${#lists.isEmpty(r.halls())}">No bookings in this month.</p>
+                <div class="table-responsive" th:if="${!#lists.isEmpty(r.halls())}">
+                    <table class="table align-middle">
+                        <thead><tr><th>Hall</th><th>Bookings</th><th>Value</th></tr></thead>
+                        <tbody>
+                        <tr th:each="h : ${r.halls()}">
+                            <td th:text="${h.name()}">Hall</td>
+                            <td th:text="${h.bookings()}">0</td>
+                            <td th:text="${'₹' + #numbers.formatDecimal(h.value(), 1, 'COMMA', 0, 'POINT')}">₹0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div></div>
+        </div>
+
+        <!-- Add-ons and event types -->
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-body">
+                <h5>Popular add-ons</h5>
+                <div th:each="a : ${r.addOns()}" class="meter-row">
+                    <span th:text="${a.key}">Decoration</span>
+                    <div class="meter"><i th:style="${'width:' + (r.bookings() - r.cancelled() > 0 ? a.value * 100 / (r.bookings() - r.cancelled()) : 0) + '%'}"></i></div>
+                    <strong th:text="${a.value}">0</strong>
+                </div>
+                <h5 class="mt-4">Event types</h5>
+                <p class="text-muted small" th:if="${#maps.isEmpty(r.eventTypes())}">No bookings in this month.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <span th:each="e : ${r.eventTypes()}" class="badge bg-secondary" th:text="${e.key + ': ' + e.value}">Wedding: 2</span>
+                </div>
+            </div></div>
+        </div>
+
+        <!-- Charts -->
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-body">
+                <h5>Busiest days of the week</h5>
+                <div class="chart-box"><canvas id="dayChart" role="img" aria-label="Bookings by day of the week"></canvas></div>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-body">
+                <h5>Bookings per month in <span th:text="${year}">2026</span></h5>
+                <div class="chart-box"><canvas id="yearChart" role="img" aria-label="Bookings per month this year"></canvas></div>
+            </div></div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .chart-box { position: relative; height: 240px; }
+    .meter-row { display: grid; grid-template-columns: 120px 1fr 32px; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .meter { height: 10px; border-radius: 999px; background: #EDE6F5; overflow: hidden; }
+    .meter i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F29F05, #C2185B); }
+    @media print { .no-print, nav { display: none !important; } }
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script th:inline="javascript">
+    const perWeekday = /*[[${r.perWeekday()}]]*/ [];
+    const perMonth = /*[[${r.perMonthOfYear()}]]*/ [];
+    const selectedMonth = /*[[${r.month().getMonthValue()}]]*/ 1;
+    if (window.Chart) {
+        Chart.defaults.font.family = 'Hind, sans-serif';
+        Chart.defaults.color = '#6E6480';
+        const common = {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#EEE8F4' } }, x: { grid: { display: false } } }
+        };
+        new Chart(document.getElementById('dayChart'), {
+            type: 'bar',
+            data: { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [ { data: perWeekday, backgroundColor: '#C2185B', borderRadius: 4, maxBarThickness: 36 } ] },
+            options: common
+        });
+        new Chart(document.getElementById('yearChart'), {
+            type: 'bar',
+            data: { labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [ { data: perMonth, borderRadius: 4, maxBarThickness: 28,
+                    backgroundColor: perMonth.map((v, i) => i + 1 === selectedMonth ? '#C2185B' : '#F6B93B') } ] },
+            options: common
+        });
+    }
+</script>
+</body>
+</html>

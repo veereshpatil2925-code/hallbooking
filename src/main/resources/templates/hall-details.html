@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Hall Details')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <style>
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-head span { font-size: .72rem; opacity: .85; }
+    .cal-day {
+        padding: .42rem 0;
+        border: 0;
+        border-radius: 8px;
+        font-size: .85rem;
+        color: #ffffff;
+        background: transparent;
+    }
+    .cal-day.free { background: rgba(46, 160, 90, .6); cursor: pointer; }
+    .cal-day.free:hover { outline: 2px solid #ffffff; }
+    .cal-day.booked { background: rgba(200, 40, 60, .7); cursor: not-allowed; }
+    .cal-day.past { opacity: .35; }
+    .cal-day.picked { outline: 2px solid #ffffff; font-weight: 600; }
+    .cal-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+    .cal-key.free { background: #2ea05a; }
+    .cal-key.booked { background: #c8283c; }
+    .cal-key.closed { background: #777777; }
+    .cal-key.festival { background: transparent; box-shadow: inset 0 0 0 2px #f5c542; }
+    .cal-day.closed { background: rgba(120, 120, 120, .65); text-decoration: line-through; cursor: not-allowed; }
+    .cal-day.festival { box-shadow: inset 0 0 0 2px #f5c542; }
+    .hall-map { width: 100%; height: 300px; border: 0; border-radius: 12px; }
+    .gallery-main { width: 100%; height: 340px; object-fit: cover; border-radius: 14px; display: block; }
+    .gallery-thumbs { display: flex; gap: 8px; margin-top: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .gallery-thumbs .thumb { flex: 0 0 auto; padding: 0; border: 2px solid transparent; border-radius: 10px; background: none; cursor: pointer; }
+    .gallery-thumbs .thumb.active { border-color: #ffffff; }
+    .gallery-thumbs .thumb img { width: 84px; height: 60px; object-fit: cover; border-radius: 8px; display: block; }
+    .pano-box { width: 100%; height: 380px; border-radius: 12px; overflow: hidden; }
+    @media (max-width: 600px) { .gallery-main { height: 240px; } .pano-box { height: 280px; } }
+</style>
+
+    <a class="btn btn-link ps-0" th:href="@{/our-halls}" th:text="#{hd.back}">&larr; Back to halls</a>
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <!-- Photo gallery -->
+            <th:block th:if="${!#lists.isEmpty(photos)}">
+                <img id="galleryMain" class="gallery-main" th:src="${photos[0].url}" th:alt="${hall.name + ' photo'}">
+                <div class="gallery-thumbs" th:if="${#lists.size(photos) > 1}">
+                    <button type="button" class="thumb" th:each="p, i : ${photos}" th:data-src="${p.url}"
+                            th:classappend="${i.index == 0} ? 'active'"
+                            th:attr="aria-label=${'Show photo ' + (i.index + 1)}">
+                        <img th:src="${p.url}" alt="" loading="lazy">
+                    </button>
+                </div>
+            </th:block>
+            <img th:if="${#lists.isEmpty(photos) and !#strings.isEmpty(hall.imageUrl)}" th:src="${hall.imageUrl}"
+                 class="img-fluid rounded shadow-sm" alt="Hall photo">
+            <div th:if="${#lists.isEmpty(photos) and #strings.isEmpty(hall.imageUrl)}"
+                 class="bg-secondary text-white d-flex align-items-center justify-content-center rounded"
+                 style="height:300px" th:text="#{hd.noimage}">No image</div>
+        </div>
+
+        <div class="col-md-6">
+            <h2 th:text="${hall.name}">Hall name</h2>
+            <p class="text-muted" th:text="${hall.location}">Location</p>
+            <p th:text="${hall.description}">Description</p>
+            <p class="mb-1"><th:block th:text="#{common.capacity}">Capacity:</th:block> <strong th:text="${hall.capacity}">0</strong> <th:block th:text="#{common.guests}">guests</th:block></p>
+            <p class="fs-5">&#8377;<strong th:text="${#numbers.formatDecimal(hall.pricePerDay, 1, 'COMMA', 0, 'POINT')}">0</strong> <th:block th:text="#{common.perday}">/ day</th:block></p>
+
+            <!-- Availability calendar -->
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <button type="button" id="calPrev" class="btn btn-sm" aria-label="Previous month">&lsaquo;</button>
+                        <h6 id="calTitle" class="m-0" aria-live="polite">Month</h6>
+                        <button type="button" id="calNext" class="btn btn-sm" aria-label="Next month">&rsaquo;</button>
+                    </div>
+                    <div class="cal-grid cal-head mb-1" aria-hidden="true">
+                        <span th:each="d : ${#strings.arraySplit(#messages.msg('cal.days'), ',')}" th:text="${d}">Mon</span>
+                    </div>
+                    <div class="cal-grid" id="calDays"></div>
+                    <div class="d-flex gap-3 mt-2 small">
+                        <span><i class="cal-key free"></i><th:block th:text="#{cal.free}">Free</th:block></span>
+                        <span><i class="cal-key booked"></i><th:block th:text="#{cal.booked}">Booked</th:block></span>
+                        <span><i class="cal-key closed"></i><th:block th:text="#{cal.closed}">Closed</th:block></span>
+                        <span><i class="cal-key festival"></i><th:block th:text="#{cal.festival}">Festival price</th:block></span>
+                    </div>
+                    <p class="small mb-0 mt-1" th:text="#{cal.tap}">Tap a green date to check it.</p>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h6 th:text="#{hd.checktitle}">Check availability</h6>
+                    <form method="get" th:action="@{/halls/{id}(id=${hall.id})}" class="d-flex gap-2">
+                        <input type="date" name="date" class="form-control" th:min="${today}" required>
+                        <button class="btn btn-outline-primary" type="submit" th:text="#{hd.check}">Check</button>
+                    </form>
+                    <div th:if="${checkedDate != null}" class="mt-2">
+                        <div th:if="${available}" class="alert alert-success mb-0">
+                            <th:block th:text="#{hd.availableon}">Available on</th:block> <strong th:text="${checkedDate}">date</strong>
+                            <a class="btn btn-sm ms-2" th:href="@{/halls/{id}/book(id=${hall.id},date=${checkedDate})}" th:text="#{hd.bookdate}">Book this date</a>
+                        </div>
+                        <div th:if="${!available and closedNote != null}" class="alert alert-danger mb-0">
+                            <th:block th:text="#{hd.closedon}">The hall is closed on</th:block> <strong th:text="${checkedDate}">date</strong>
+                            (<span th:text="${closedNote}">reason</span>)
+                        </div>
+                        <div th:if="${!available and closedNote == null}" class="alert alert-danger mb-0">
+                            <th:block th:text="#{hd.bookedon}">Already booked on</th:block> <strong th:text="${checkedDate}">date</strong>
+                            <form th:if="${currentUser != null}" class="d-inline ms-2" method="post"
+                                  th:action="@{/halls/{id}/waitlist(id=${hall.id})}">
+                                <input type="hidden" name="date" th:value="${checkedDate}">
+                                <button type="submit" class="btn btn-sm" th:text="#{hd.waitlist}">Join waitlist</button>
+                            </form>
+                            <a th:if="${currentUser == null}" class="btn btn-sm ms-2" th:href="@{/login}" th:text="#{hd.loginwaitlist}">Login to join waitlist</a>
+                        </div>
+                        <!-- Other halls that are free on the same date -->
+                        <div th:if="${!available and alternatives != null and !#lists.isEmpty(alternatives)}" class="alt-halls mt-3">
+                            <div class="fw-semibold mb-2" th:text="#{hd.alt.title}">These halls are free on this date:</div>
+                            <a th:each="h : ${alternatives}" class="alt-hall"
+                               th:href="@{/halls/{id}(id=${h.id},date=${checkedDate})}">
+                                <span class="alt-name" th:text="${h.name}">Hall</span>
+                                <span class="alt-meta"><th:block th:text="${h.location}">Place</th:block> &middot; <th:block th:text="${h.capacity}">300</th:block> <th:block th:text="#{common.guests}">guests</th:block></span>
+                                <span class="alt-price">&#8377;<th:block th:text="${#numbers.formatDecimal(h.pricePerDay, 1, 'COMMA', 0, 'POINT')}">0</th:block></span>
+                            </a>
+                            <style>
+                                .alt-hall { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 10px 14px; margin-bottom: 8px; border-radius: 14px;
+                                    background: #fff; border: 1px solid #E4DDEE; text-decoration: none; color: inherit; transition: transform .3s, border-color .3s; }
+                                .alt-hall:hover { transform: translateX(4px); border-color: #C2185B; }
+                                .alt-name { font-weight: 600; }
+                                .alt-meta { grid-column: 1; font-size: .85rem; color: #6E6480; }
+                                .alt-price { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-weight: 600; color: #C2185B; }
+                            </style>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <a class="btn btn-primary btn-lg"
+               th:href="${available != null and available} ? @{/halls/{id}/book(id=${hall.id},date=${checkedDate})} : @{/halls/{id}/book(id=${hall.id})}" th:text="#{hd.book}">Book this hall</a>
+
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a id="shareWhatsApp" class="btn btn-sm" href="https://wa.me/" target="_blank" rel="noopener" th:text="#{hd.whatsapp}">Share on WhatsApp</a>
+                <a class="btn btn-sm" target="_blank" rel="noopener"
+                   th:href="@{https://www.google.com/maps/search/(api=1,query=${hall.name + ', ' + hall.location})}" th:text="#{hd.maps}">Open in Google Maps</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 360 degree view -->
+    <div class="card mt-4 p-3" th:if="${!#lists.isEmpty(panoramas)}">
+        <h5 class="mb-1" th:text="#{hd.360}">360&deg; view</h5>
+        <p class="small mb-2" th:text="#{hd.360drag}">Drag to look around the hall.</p>
+        <div id="pano" class="pano-box" th:data-src="${panoramas[0].url}"></div>
+        <div class="d-flex flex-wrap gap-2 mt-2" th:if="${#lists.size(panoramas) > 1}">
+            <button type="button" class="btn btn-sm pano-pick" th:each="p, i : ${panoramas}" th:data-src="${p.url}"
+                    th:text="${'View ' + (i.index + 1)}">View 1</button>
+        </div>
+    </div>
+
+    <!-- Location map -->
+    <div class="card mt-4 p-3">
+        <h5 class="mb-2" th:text="#{hd.location}">Location</h5>
+        <p class="small mb-2" th:text="${hall.location}">Location</p>
+        <iframe class="hall-map" th:title="${'Map of ' + hall.name}" loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                th:src="@{https://www.google.com/maps(q=${hall.name + ', ' + hall.location},output='embed')}"></iframe>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const booked = new Set(/*[[${bookedDates}]]*/ []);
+    const closedDays = new Set(/*[[${closedDates}]]*/ []);
+    const festivalDays = new Set(/*[[${festivalDates}]]*/ []);
+    const today = /*[[${today}]]*/ '2026-01-01';
+    const checked = /*[[${checkedDate != null ? checkedDate.toString() : ''}]]*/ '';
+    const months = (/*[[#{cal.months}]]*/ 'January,February,March,April,May,June,July,August,September,October,November,December').split(',');
+
+    const first = new Date(today + 'T00:00:00');
+    const start = checked ? new Date(checked + 'T00:00:00') : first;
+    let year = start.getFullYear();
+    let month = start.getMonth();
+    const minIndex = first.getFullYear() * 12 + first.getMonth();
+    const maxIndex = minIndex + 12;
+
+    const daysBox = document.getElementById('calDays');
+    const title = document.getElementById('calTitle');
+    const prev = document.getElementById('calPrev');
+    const next = document.getElementById('calNext');
+    const dateInput = document.querySelector('input[name="date"]');
+    const pad = n => String(n).padStart(2, '0');
+
+    function draw() {
+        daysBox.replaceChildren();
+        title.textContent = months[month] + ' ' + year;
+        const index = year * 12 + month;
+        prev.disabled = index <= minIndex;
+        next.disabled = index >= maxIndex;
+
+        const blanks = (new Date(year, month, 1).getDay() + 6) % 7;
+        for (let i = 0; i < blanks; i++) daysBox.appendChild(document.createElement('span'));
+
+        const total = new Date(year, month + 1, 0).getDate();
+        for (let d = 1; d <= total; d++) {
+            const iso = year + '-' + pad(month + 1) + '-' + pad(d);
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.className = 'cal-day';
+            cell.textContent = d;
+            const label = d + ' ' + months[month] + ' ' + year;
+
+            if (iso < today) {
+                cell.classList.add('past');
+                cell.disabled = true;
+                cell.setAttribute('aria-label', label + ', past');
+            } else if (closedDays.has(iso)) {
+                cell.classList.add('closed');
+                cell.disabled = true;
+                cell.setAttribute('aria-label', label + ', closed');
+            } else if (booked.has(iso)) {
+                cell.classList.add('booked');
+                cell.disabled = true;
+                cell.setAttribute('aria-label', label + ', booked');
+            } else {
+                cell.classList.add('free');
+                const festival = festivalDays.has(iso);
+                if (festival) cell.classList.add('festival');
+                cell.setAttribute('aria-label', label + ', free' + (festival ? ', festival price' : ''));
+                cell.addEventListener('click', () => {
+                    // Check this date without adding a Back button step
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('date', iso);
+                    window.location.replace(url.toString());
+                });
+            }
+            if (iso === checked) cell.classList.add('picked');
+            daysBox.appendChild(cell);
+        }
+    }
+
+    prev.addEventListener('click', () => { if (--month < 0) { month = 11; year--; } draw(); });
+    next.addEventListener('click', () => { if (++month > 11) { month = 0; year++; } draw(); });
+    draw();
+</script>
+<script>
+    // Gallery: click a small photo to show it big
+    document.querySelectorAll('.gallery-thumbs .thumb').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.getElementById('galleryMain').src = btn.dataset.src;
+            document.querySelectorAll('.gallery-thumbs .thumb').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+</script>
+<th:block th:if="${!#lists.isEmpty(panoramas)}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pannellum/2.5.6/pannellum.js"></script>
+    <script>
+        // 360 degree viewer
+        const panoBox = document.getElementById('pano');
+        let viewer = null;
+        function showPano(src) {
+            if (!window.pannellum) {
+                panoBox.textContent = '360 view could not load. Check your internet connection.';
+                return;
+            }
+            if (viewer) viewer.destroy();
+            viewer = pannellum.viewer('pano', {
+                type: 'equirectangular',
+                panorama: src,
+                autoLoad: true,
+                showZoomCtrl: true,
+                autoRotate: -2
+            });
+        }
+        showPano(panoBox.dataset.src);
+        document.querySelectorAll('.pano-pick').forEach(btn =>
+            btn.addEventListener('click', () => showPano(btn.dataset.src)));
+    </script>
+</th:block>
+<script th:inline="javascript">
+    // WhatsApp message with the hall's name, price and link
+    const shareText = /*[[${hall.name + ' (' + hall.location + ') - Rs. ' + #numbers.formatDecimal(hall.pricePerDay, 1, 'COMMA', 0, 'POINT') + ' per day, up to ' + hall.capacity + ' guests'}]]*/ '';
+    const hallLink = window.location.origin + window.location.pathname;
+    document.getElementById('shareWhatsApp').href =
+        'https://wa.me/?text=' + encodeURIComponent('Check out this hall: ' + shareText + '\n' + hallLink);
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Reviews')}"></head>
+<body>
+<style>
+    .stars { color: #e8a317; letter-spacing: 3px; font-size: 1.2rem; }
+</style>
+
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5" style="max-width: 760px;">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <h2 th:text="${hall.name}">Hall name</h2>
+
+    <p th:if="${!#lists.isEmpty(reviews)}">
+        <strong th:text="${#numbers.formatDecimal(average, 1, 1)}">4.5</strong> out of 5
+        (<span th:text="${#lists.size(reviews)}">0</span> reviews)
+    </p>
+    <p th:if="${#lists.isEmpty(reviews)}" class="text-muted">No reviews yet. Be the first!</p>
+
+    <!-- Write a review (logged-in users only) -->
+    <div class="card p-3 mb-4" th:if="${currentUser != null}">
+        <form th:action="@{/reviews/{id}(id=${hall.id})}" method="post">
+            <label class="form-label" for="rating">Your rating</label>
+            <select id="rating" name="rating" class="form-select mb-2" required>
+                <option value="">Choose stars</option>
+                <option value="5">★★★★★ Excellent</option>
+                <option value="4">★★★★ Good</option>
+                <option value="3">★★★ Average</option>
+                <option value="2">★★ Poor</option>
+                <option value="1">★ Very poor</option>
+            </select>
+
+            <label class="form-label" for="comment">Your comment</label>
+            <textarea id="comment" name="comment" class="form-control mb-3" rows="3" maxlength="500" required></textarea>
+
+            <button type="submit" class="btn">Post review</button>
+        </form>
+    </div>
+
+    <p th:if="${currentUser == null}">
+        <a class="btn btn-sm" th:href="@{/login}">Login to write a review</a>
+    </p>
+
+    <!-- All reviews -->
+    <div class="card p-3 mb-3" th:each="review : ${reviews}">
+        <div class="stars" th:text="${#strings.substring('★★★★★', 0, review.rating)}">★★★★★</div>
+        <p class="mb-1" th:text="${review.comment}">Comment</p>
+        <small class="text-muted">
+            <span th:text="${review.userName}">Name</span> &middot;
+            <span th:text="${#temporals.format(review.createdAt, 'dd MMM yyyy')}">Date</span>
+        </small>
+    </div>
+
+    <a class="btn btn-sm" th:href="@{/our-halls}">&larr; Back to halls</a>
+</div>
+</body>
+</html>

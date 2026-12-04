@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('My Profile')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5" style="max-width: 720px;">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <h2 class="mb-3">My profile</h2>
+
+    <div class="card p-3 mb-4">
+        <h5 class="mb-3">Your details</h5>
+        <form th:action="@{/profile}" method="post">
+            <div class="mb-3">
+                <label class="form-label" for="email">Email</label>
+                <input id="email" class="form-control" th:value="${currentUser.email}" disabled>
+                <div class="small mt-1">Email cannot be changed.</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="name">Name</label>
+                <input id="name" name="name" class="form-control" maxlength="80" th:value="${currentUser.name}" autocomplete="name" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="phone">Phone number</label>
+                <input id="phone" name="phone" type="tel" class="form-control" pattern="\d{10}" title="10 digit phone number"
+                       th:value="${currentUser.phone}" autocomplete="tel" required>
+            </div>
+            <button type="submit" class="btn">Save details</button>
+        </form>
+    </div>
+
+    <div class="card p-3">
+        <h5 class="mb-3">Change password</h5>
+        <form th:action="@{/profile/password}" method="post">
+            <div class="mb-3">
+                <label class="form-label" for="current">Current password</label>
+                <input id="current" name="current" type="password" class="form-control" autocomplete="current-password" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">New password</label>
+                <input id="password" name="password" type="password" class="form-control" minlength="6" autocomplete="new-password" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="confirm">Confirm new password</label>
+                <input id="confirm" name="confirm" type="password" class="form-control" minlength="6" autocomplete="new-password" required>
+            </div>
+            <button type="submit" class="btn">Change password</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>

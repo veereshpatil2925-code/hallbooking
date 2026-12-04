@@ -1,0 +1,131 @@
+/* ===== Home page design: calm blue-grey, big headline ===== */
+:root {
+    --ink: #0f1c24;
+    --mist: #dbe7ec;
+    --sky: #9fc0cc;
+    --white: #ffffff;
+}
+
+body, body.bg-light {
+    font-family: 'Poppins', system-ui, sans-serif;
+    background: var(--ink) !important;
+    color: var(--mist);
+}
+body::before, body::after { display: none; }
+
+h1, h2, h3, h4, h5 {
+    font-family: 'Poppins', system-ui, sans-serif;
+    color: var(--white);
+    letter-spacing: -.5px;
+}
+a { color: var(--mist); }
+.text-muted { color: #a9bcc4 !important; }
+
+/* ---------- Top menu (floats over the photo) ---------- */
+.navbar, .navbar.bg-dark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: transparent !important;
+    border: 0;
+    padding: 1.4rem 0;
+}
+.navbar-brand {
+    font-family: 'Poppins', system-ui, sans-serif;
+    font-size: 1.15rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: none;
+    color: var(--white) !important;
+}
+
+/* ---------- Buttons ---------- */
+.btn-primary, .btn-gold, .navbar .btn-light, .navbar .btn-warning {
+    background: var(--white) !important;
+    color: var(--ink) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+}
+.btn-primary:hover, .btn-gold:hover, .navbar .btn-light:hover, .navbar .btn-warning:hover {
+    background: var(--mist) !important;
+    color: var(--ink) !important;
+}
+.btn-outline-light, .btn-ghost {
+    color: var(--white);
+    border: 1px solid rgba(255, 255, 255, .55);
+    background: rgba(255, 255, 255, .08);
+}
+.btn-outline-light:hover, .btn-ghost:hover {
+    color: var(--white);
+    border-color: var(--white);
+    background: rgba(255, 255, 255, .2);
+}
+
+/* ---------- Big top section ---------- */
+.mega-hero {
+    position: relative;
+    min-height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 7rem 5vw 3rem;
+    margin-bottom: 4rem;
+}
+.mega-photo {
+    position: absolute;
+    inset: 0;
+    background:
+            linear-gradient(180deg, rgba(40, 75, 90, .45), rgba(15, 28, 36, .15) 45%, var(--ink)),
+            url('/hall.jpg') center / cover no-repeat,
+            linear-gradient(160deg, #7fa3b2, #2d4a58);
+    animation: slowzoom 18s ease-in-out infinite alternate;
+}
+.mega-content { position: relative; }
+.mega-title {
+    font-size: clamp(3.2rem, 12vw, 11rem);
+    font-weight: 600;
+    line-height: .9;
+    letter-spacing: -.04em;
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+}
+.mega-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+}
+.mega-bottom p { max-width: 430px; margin: 0; }
+
+@keyframes slowzoom {
+    from { transform: scale(1); }
+    to { transform: scale(1.09); }
+}
+
+/* ---------- Cards ---------- */
+.card {
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .14);
+    color: var(--mist);
+}
+.feature .num { font-family: 'Poppins', sans-serif; color: var(--sky); }
+.feature p { color: #a9bcc4; }
+.hall-card:hover {
+    border-color: var(--sky);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, .45);
+}
+.price-tag { background: var(--white); color: var(--ink); }
+.cap-badge { color: var(--white); border-color: rgba(255, 255, 255, .3); }
+.hall-loc { color: var(--sky); }
+.hall-placeholder { font-family: 'Poppins', sans-serif; color: var(--white); }
+.tone-0, .tone-1, .tone-2, .tone-3 { background: linear-gradient(135deg, #5f8596, #1c3441); }
+.container > h2::after { background: linear-gradient(90deg, var(--sky), transparent); }
+
+.site-footer { border-color: rgba(255, 255, 255, .14); }
+.site-footer .brand { font-family: 'Poppins', sans-serif; color: var(--white); }
+
+@media (prefers-reduced-motion: reduce) {
+    .mega-photo { animation: none; }
+}

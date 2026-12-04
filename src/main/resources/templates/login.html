@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Login')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container" style="max-width:420px">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h3 class="mb-3" th:text="#{login.title}">Login</h3>
+            <form th:action="@{/login}" method="post">
+                <div class="mb-3">
+                    <label class="form-label" th:text="#{form.email}">Email</label>
+                    <input type="email" name="email" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" th:text="#{form.password}">Password</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <button class="btn btn-primary w-100" type="submit" th:text="#{login.title}">Login</button>
+            </form>
+            <p class="mt-3 mb-0 text-center"><a th:href="@{/forgot-password}" th:text="#{login.forgot}">Forgot password?</a></p>
+            <p class="mt-2 mb-0 text-center"><span th:text="#{login.firsttime}">New here?</span> <a th:href="@{/register}" th:text="#{home.create}">Create an account</a></p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Notifications')}"></head>
+<body>
+<style>
+    .note-list { max-width: 720px; margin: 0 auto; }
+    .note { display: block; padding: .9rem 1rem; margin-bottom: .6rem; border-radius: 14px; text-decoration: none; }
+    .note.unread { border-left: 4px solid #ffd3dc !important; }
+    .note .when { font-size: .78rem; opacity: .8; }
+    .unread-pill { font-size: .7rem; font-weight: 600; padding: .1rem .5rem; border-radius: 999px; background: #ffd3dc; color: #5a2633; margin-left: .4rem; }
+</style>
+
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5 note-list">
+    <h2 class="mb-3">Notifications</h2>
+    <p th:if="${#lists.isEmpty(notifications)}">No notifications yet. We'll tell you here when your booking is approved or a date you're waiting for becomes free.</p>
+
+    <a th:each="n : ${notifications}" class="card note"
+       th:classappend="${unreadIds.contains(n.id)} ? 'unread'"
+       th:href="${n.link != null ? n.link : '#'}">
+        <div>
+            <span th:text="${n.message}">Message</span>
+            <span th:if="${unreadIds.contains(n.id)}" class="unread-pill">New</span>
+        </div>
+        <div class="when" th:text="${#temporals.format(n.createdAt, 'dd MMM yyyy, hh:mm a')}">time</div>
+    </a>
+</div>
+</body>
+</html>

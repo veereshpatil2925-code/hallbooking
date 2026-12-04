@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Edit Coupon')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5" style="max-width: 560px;">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <h2 class="mb-3">Edit coupon</h2>
+
+    <div class="card p-3 mb-3">
+        <form th:action="@{/admin/offers/coupons/{id}/edit(id=${coupon.id})}" method="post" class="row g-3">
+            <div class="col-12">
+                <label class="form-label" for="code">Coupon code</label>
+                <input id="code" name="code" class="form-control" pattern="[A-Za-z0-9@#._\-]{3,30}" maxlength="30"
+                       title="3 to 30 characters: letters, numbers or @ # . _ - (no spaces)" th:value="${coupon.code}" required>
+                <div class="small text-muted mt-1">Changing the code does not change old bookings.</div>
+            </div>
+            <div class="col-6">
+                <label class="form-label" for="percentOff">Discount %</label>
+                <input id="percentOff" name="percentOff" type="number" min="1" max="90" class="form-control"
+                       th:value="${coupon.percentOff}" required>
+            </div>
+            <div class="col-6">
+                <label class="form-label" for="validUntil">Valid until</label>
+                <input id="validUntil" name="validUntil" type="date" class="form-control" th:value="${coupon.validUntil}">
+                <div class="small text-muted mt-1">Empty = no end date</div>
+            </div>
+            <div class="col-6">
+                <label class="form-label" for="maxUses">Max uses</label>
+                <input id="maxUses" name="maxUses" type="number" min="1" class="form-control"
+                       th:value="${coupon.maxUses}" placeholder="No limit">
+                <div class="small text-muted mt-1">Empty = no limit</div>
+            </div>
+            <div class="col-6">
+                <label class="form-label" for="usedCount">Times used</label>
+                <input id="usedCount" name="usedCount" type="number" min="0" class="form-control"
+                       th:value="${coupon.usedCount}" required>
+                <div class="small text-muted mt-1">Set to 0 to reset</div>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input id="active" name="active" type="checkbox" class="form-check-input" th:checked="${coupon.active}">
+                    <label class="form-check-label" for="active">Coupon is on (customers can use it)</label>
+                </div>
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn">Save changes</button>
+                <a class="btn" th:href="@{/admin/offers}">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <form th:action="@{/admin/offers/coupons/{id}/delete(id=${coupon.id})}" method="post"
+          onsubmit="return confirm('Delete this coupon? Customers will not be able to use it.')">
+        <button type="submit" class="btn btn-sm text-danger">Delete coupon</button>
+    </form>
+</div>
+</body>
+</html>

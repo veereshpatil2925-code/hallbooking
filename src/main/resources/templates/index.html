@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="#{brand}">Function Hall Booking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Hind:wght@400;500;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Serif+Kannada:wght@600&display=swap" rel="stylesheet">
+    <link th:href="@{/home-premium.css}" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+</head>
+<body class="loading">
+
+<!-- Opening: hall doors -->
+<div class="intro intro3" id="intro" aria-hidden="true">
+    <div class="i3-bg"></div>
+    <div class="i3-glow"></div>
+    <div class="i3-rays"></div>
+    <div class="i3-dust" id="i3Dust"></div>
+    <div class="i3-scene">
+        <div class="i3-env"><div class="i3-burst" id="i3Burst"></div>
+            <div class="i3-back"></div>
+            <div class="i3-card">
+                <svg class="i3-corner tl" viewBox="0 0 60 60"><path d="M4 56 V20 Q4 4 20 4 H56 M12 48 V24 Q12 12 24 12 H48 M20 20 q10 2 12 12 q-12 -2 -12 -12z"/></svg>
+                <svg class="i3-corner tr" viewBox="0 0 60 60"><path d="M4 56 V20 Q4 4 20 4 H56 M12 48 V24 Q12 12 24 12 H48 M20 20 q10 2 12 12 q-12 -2 -12 -12z"/></svg>
+                <svg class="i3-corner bl" viewBox="0 0 60 60"><path d="M4 56 V20 Q4 4 20 4 H56 M12 48 V24 Q12 12 24 12 H48 M20 20 q10 2 12 12 q-12 -2 -12 -12z"/></svg>
+                <svg class="i3-corner br" viewBox="0 0 60 60"><path d="M4 56 V20 Q4 4 20 4 H56 M12 48 V24 Q12 12 24 12 H48 M20 20 q10 2 12 12 q-12 -2 -12 -12z"/></svg>
+                <div class="i3-invite" th:text="#{hm.invite}">You are invited</div>
+                <svg class="i3-mark" viewBox="-50 -50 100 100"><g class="i3-petals"></g><circle r="8" fill="#C2185B"/></svg>
+                <div class="i3-name" id="introName" th:text="#{brand}">Function Hall Booking</div>
+                <div class="i3-rule"></div>
+                <div class="i3-tag" th:text="#{home.tag}">Weddings · Receptions · Events</div>
+            </div>
+            <div class="i3-front">
+                <svg class="i3-emboss" viewBox="0 0 520 333" preserveAspectRatio="none" aria-hidden="true">
+                    <rect class="i3-border" x="10" y="10" width="500" height="313" rx="6"/>
+                    <g class="i3-paisley" id="i3Paisley"></g>
+                </svg>
+            </div>
+            <div class="i3-flap"></div>
+            <div class="i3-seal"><div class="i3-half a"></div><div class="i3-half b"></div>
+                <svg viewBox="-50 -50 100 100"><circle r="46" fill="url(#i3gold)"/><defs><radialGradient id="i3gold" cx="35%" cy="30%"><stop offset="0" stop-color="#FFE3A0"/><stop offset=".55" stop-color="#E8A322"/><stop offset="1" stop-color="#A8650A"/></radialGradient></defs>
+                    <g class="i3-seal-flower" fill="none" stroke="#8A4A06" stroke-width="2.2"></g><circle r="7" fill="#8A4A06"/></svg>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="progress" id="progress"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="veil" id="veil" aria-hidden="true"></div>
+<div class="peek" id="peek" aria-hidden="true"></div>
+<div class="cur" id="cur"></div><div class="cur-ring" id="curRing"></div>
+<div class="glow" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="petals" id="petals" aria-hidden="true"></div>
+
+<!-- Top bar -->
+<header class="wrap top" id="topbar">
+    <a class="brand" th:href="@{/}" th:text="#{brand}">Function Hall Booking</a>
+    <nav class="nav" aria-label="Main">
+        <a th:href="@{/our-halls}" th:text="#{nav.halls}">Halls</a>
+        <th:block th:if="${currentUser == null}">
+            <a th:href="@{/login}" th:text="#{nav.login}">Login</a>
+            <a th:href="@{/register}" th:text="#{nav.register}">Register</a>
+        </th:block>
+        <th:block th:if="${currentUser != null}">
+            <a th:if="${currentUser.role == 'ADMIN'}" th:href="@{/admin}" th:text="#{nav.admin}">Admin Panel</a>
+            <a th:if="${currentUser.role != 'ADMIN'}" th:href="@{/my-bookings}" th:text="#{nav.mybookings}">My Bookings</a>
+            <a th:href="@{/profile}" th:text="${currentUser.name}">Name</a>
+            <a th:href="@{/logout}" th:text="#{nav.logout}">Logout</a>
+        </th:block>
+        <select th:attr="aria-label=#{nav.language}" onchange="switchLang(this.value)">
+            <option value="en" th:selected="${#locale.language == 'en'}">English</option>
+            <option value="kn" th:selected="${#locale.language == 'kn'}">ಕನ್ನಡ</option>
+            <option value="hi" th:selected="${#locale.language == 'hi'}">हिन्दी</option>
+        </select>
+    </nav>
+</header>
+
+<div class="toran" aria-hidden="true"><svg id="toran" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMin slice"></svg></div>
+
+<div class="alerts"><div th:replace="~{fragments :: alerts}"></div></div>
+
+<main>
+<section class="wrap hero">
+    <div>
+        <h1>
+            <span class="line"><span th:text="#{hm.h1.a}">Find a hall</span></span>
+            <span class="line"><span th:text="#{hm.h1.b}">for your</span></span>
+            <span class="line"><span><span class="swap" id="swap"><b th:each="w, st : ${#strings.arraySplit(#messages.msg('hm.words'), ',')}"
+                                                                       th:text="${w}" th:classappend="${st.first} ? '' : 'in-wait'">wedding</b></span></span></span>
+        </h1>
+        <p class="lead fade-in d1" th:text="#{hm.lead}">Pick your date and number of guests.</p>
+        <ul class="facts fade-in d2" id="facts">
+            <li><strong><span id="factCount" data-count="0">0</span> <th:block th:text="#{hm.fact.halls}">halls</th:block></strong>
+                <span id="factRange" th:attr="data-text=#{hm.fact.range}"></span></li>
+            <li><strong><th:block th:text="#{hm.fact.from}">From</th:block> ₹<span id="factPrice" data-count="0" data-money>0</span></strong>
+                <th:block th:text="#{hm.fact.perday}">per day</th:block></li>
+            <li><strong th:text="#{hm.fact.qr}">QR entry pass</strong><th:block th:text="#{hm.fact.qr2}">after approval</th:block></li>
+        </ul>
+        <div class="hero-actions fade-in d2" th:if="${currentUser != null and currentUser.role != 'ADMIN'}">
+            <a class="btn btn-line" th:href="@{/my-bookings}" th:text="#{home.mybookings}">My bookings</a>
+        </div>
+    </div>
+
+    <div class="checker-wrap">
+        <svg class="mandala" id="mandala" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+        <div class="tilt" id="tilt">
+            <form class="checker" id="checker"
+                  th:attr="data-toosmall=#{hm.halls.toosmall},data-status=#{hm.halls.status},data-statusnog=#{hm.halls.status.nog}">
+                <span class="glare"></span>
+                <svg class="ck-flower" viewBox="-50 -50 100 100" aria-hidden="true">
+                    <g fill="#F29F05"><circle r="10"/></g>
+                    <g class="ck-petals"></g>
+                </svg>
+                <span class="ck-sheen" aria-hidden="true"></span>
+                <h2 class="ck-title" th:text="#{hm.check.title}">Check your date</h2>
+                <p th:text="#{hm.check.sub}">See which halls fit before you book.</p>
+                <div class="row2">
+                    <div class="field">
+                        <label for="date" th:text="#{hm.check.date}">Event date</label>
+                        <div class="inbox">
+                            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle class="ico-dot" cx="12" cy="15" r="1.6"/></svg>
+                            <input type="date" id="date" required>
+                        </div>
+                        <div class="chips" id="dateChips"></div>
+                    </div>
+                    <div class="field">
+                        <label for="guests" th:text="#{hm.check.guests}">Guests</label>
+                        <div class="inbox stepper">
+                            <button type="button" class="step" data-step="-50" th:attr="aria-label=#{hm.check.fewer}">&minus;</button>
+                            <input type="number" id="guests" min="1" step="1" inputmode="numeric" th:placeholder="#{hm.check.placeholder}">
+                            <button type="button" class="step" data-step="50" th:attr="aria-label=#{hm.check.more}">+</button>
+                        </div>
+                        <div class="live" id="liveFit" role="status" th:attr="data-text=#{hm.check.live},data-none=#{hm.check.none}"></div>
+                    </div>
+                </div>
+                <button class="btn btn-main ck-go" type="submit"><span class="ck-label" th:text="#{hm.check.button}">Show halls for this date</span><span class="ck-dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
+                <small th:text="#{hm.check.note}">No payment needed to send a request.</small>
+            </form>
+        </div>
+    </div>
+</section>
+
+<div class="band" aria-hidden="true"><div class="band-track">
+    <span th:each="w : ${#strings.arraySplit(#messages.msg('hm.band'), ',')}" th:text="${w}">Weddings</span>
+    <span th:each="w : ${#strings.arraySplit(#messages.msg('hm.band'), ',')}" th:text="${w}">Weddings</span>
+</div></div>
+
+<section class="halls" id="halls">
+    <div class="wrap">
+        <div class="head reveal">
+            <div>
+                <h2 class="split" th:text="#{hm.halls.title}">Our halls</h2>
+                <p th:text="#{hm.halls.sub}">Every hall can be booked for one event a day.</p>
+            </div>
+            <p class="status" id="status" role="status"></p>
+        </div>
+
+        <p class="empty" th:if="${#lists.isEmpty(halls)}" th:text="#{hm.halls.empty}">No halls yet.</p>
+
+        <ul class="list" id="list">
+            <li class="hall reveal" th:each="hall : ${halls}"
+                th:attr="data-cap=${hall.capacity},data-price=${hall.pricePerDay}">
+                <div class="thumb"><img th:if="${hall.imageUrl != null and !#strings.isEmpty(hall.imageUrl)}"
+                                        th:src="${hall.imageUrl}" th:alt="${hall.name}" loading="lazy"></div>
+                <div>
+                    <h3><a th:href="@{/halls/{id}(id=${hall.id})}" th:attr="data-href=@{/halls/{id}(id=${hall.id})}" th:text="${hall.name}">Hall</a></h3>
+                    <p class="meta"><th:block th:text="${hall.location}">Place</th:block>, <th:block th:text="#{hm.halls.upto(${hall.capacity})}">up to 500 guests</th:block></p>
+                    <p class="desc" th:text="${hall.description}">Description</p>
+                    <p class="fit"></p>
+                </div>
+                <div class="price">
+                    <div><strong th:text="'₹' + ${#numbers.formatDecimal(hall.pricePerDay, 1, 'COMMA', 0, 'POINT')}">₹75,000</strong>
+                        <span th:text="#{hm.halls.perday}">per day</span></div>
+                    <a class="btn btn-line" th:href="@{/halls/{id}(id=${hall.id})}" th:attr="data-href=@{/halls/{id}(id=${hall.id})}" th:text="#{hm.halls.check}">Check date</a>
+                </div>
+            </li>
+        </ul>
+    </div>
+</section>
+
+<section class="steps">
+    <div class="wrap">
+        <h2 class="split" th:text="#{hm.steps.title}">How booking works</h2>
+        <ol>
+            <li class="reveal"><h3 th:text="#{hm.step1.t}">Choose a hall and date</h3><p th:text="#{hm.step1.d}">Check the calendar.</p></li>
+            <li class="reveal"><h3 th:text="#{hm.step2.t}">Send a request</h3><p th:text="#{hm.step2.d}">Add extras.</p></li>
+            <li class="reveal"><h3 th:text="#{hm.step3.t}">Get your entry pass</h3><p th:text="#{hm.step3.d}">QR pass.</p></li>
+        </ol>
+    </div>
+</section>
+
+<section class="finale" id="finale">
+    <div class="wrap">
+        <svg class="diya" viewBox="0 0 150 120" aria-hidden="true">
+            <defs><radialGradient id="hg"><stop offset="0" stop-color="#FFD36B" stop-opacity=".9"/><stop offset="1" stop-color="#FFD36B" stop-opacity="0"/></radialGradient>
+                <linearGradient id="bowl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#E9963C"/><stop offset="1" stop-color="#9A4A12"/></linearGradient></defs>
+            <circle class="halo" cx="75" cy="40" r="48" fill="url(#hg)"/>
+            <path class="flame" d="M75 8 C88 30 90 50 75 64 C60 50 62 30 75 8z" fill="#F29F05"/>
+            <path class="flame-in" d="M75 28 C82 40 82 52 75 60 C68 52 68 40 75 28z" fill="#FFF3C4"/>
+            <path d="M18 70 Q75 66 132 70 Q120 108 75 110 Q30 108 18 70z" fill="url(#bowl)"/>
+            <path d="M18 70 Q75 80 132 70" fill="none" stroke="#FFD36B" stroke-width="2"/>
+            <g fill="#FFD36B"><circle cx="45" cy="90" r="3"/><circle cx="75" cy="94" r="3"/><circle cx="105" cy="90" r="3"/></g>
+        </svg>
+        <h2 class="split" th:text="#{hm.finale.title}">Your big day deserves the right hall.</h2>
+        <p th:text="#{hm.finale.text}">Check a date now.</p>
+        <a class="btn btn-main" href="#checker" th:text="#{hm.finale.button}">Check a date</a>
+    </div>
+</section>
+</main>
+
+<footer>
+    <div class="wrap">
+        <span class="brand" th:text="#{brand}">Function Hall Booking</span>
+        <span>
+            <a th:href="@{/our-halls}" th:text="#{nav.halls}">Halls</a>
+            <a th:href="@{/my-bookings}" th:text="#{nav.mybookings}">My bookings</a>
+            <a th:href="@{/recommend}" th:text="#{hm.foot.choose}">Help me choose</a>
+        </span>
+    </div>
+</footer>
+
+<script th:src="@{/home-premium.js}"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Booking Receipt')}"></head>
+<body>
+<style>
+    .receipt { max-width: 720px; margin: 0 auto; }
+    .receipt .card { padding: 1.6rem; }
+    .receipt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+    .receipt h1 { font-family: 'Playfair Display', Georgia, serif; font-size: 1.7rem; margin: 0; }
+    .receipt dl { display: grid; grid-template-columns: 150px 1fr; gap: .45rem 1rem; margin: 0; }
+    .receipt dt { font-weight: 500; color: #667a74; }
+    .receipt dd { margin: 0; }
+    .status-pill { display: inline-block; padding: .25rem .8rem; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+    .status-pill.ok { background: #d8f3e6; color: #1f6b4a; }
+    .status-pill.wait { background: #fff1cc; color: #7a5a00; }
+    .qr-box { text-align: center; }
+    #qr { display: inline-block; padding: 8px; background: #ffffff; border-radius: 8px; }
+    .total { font-size: 1.3rem; font-weight: 600; }
+    @media (max-width: 560px) { .receipt dl { grid-template-columns: 1fr; } }
+    /* while making the PDF: plain white, no shadows, no moving bits */
+    .pdf-mode { box-shadow: none !important; transform: none !important; opacity: 1 !important; }
+    .pdf-mode .pm-glare, .pdf-mode .pm-corner { display: none !important; }
+    @media print {
+        nav, .no-print { display: none !important; }
+        body { background: #ffffff !important; }
+        .receipt .card { box-shadow: none !important; border: 1px solid #cccccc !important; }
+    }
+</style>
+
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5 receipt">
+    <div class="d-flex flex-wrap gap-2 mb-3 no-print">
+        <a class="btn btn-sm" th:href="@{/my-bookings}">&larr; My bookings</a>
+        <button type="button" class="btn btn-sm btn-primary" id="pdfBtn">Download PDF</button>
+        <button type="button" class="btn btn-sm" onclick="window.print()">Print</button>
+        <a class="btn btn-sm" target="_blank" rel="noopener"
+           th:href="${'https://wa.me/?text=' + #uris.escapeQueryParam('My hall booking: ' + booking.hall.name + ', ' + booking.hall.location + ' on ' + #temporals.format(booking.eventDate, 'dd MMM yyyy') + ' (' + booking.eventType + '). Status: ' + (booking.status == 'APPROVED' ? 'Confirmed' : 'Awaiting approval'))}">Share on WhatsApp</a>
+    </div>
+
+    <div class="card" id="receiptCard">
+        <div class="receipt-head mb-3">
+            <div>
+                <p class="small text-muted mb-1">Function Hall Booking</p>
+                <h1>Booking confirmation</h1>
+                <p class="mb-0">Booking no. <strong th:text="${'#' + booking.id}">#1</strong></p>
+            </div>
+            <span th:if="${booking.status == 'APPROVED'}" class="status-pill ok">Confirmed</span>
+            <span th:if="${booking.status == 'PENDING'}" class="status-pill wait">Awaiting approval</span>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-8">
+                <dl>
+                    <dt>Customer</dt><dd th:text="${booking.user.name}">Name</dd>
+                    <dt>Email</dt><dd th:text="${booking.user.email}">Email</dd>
+                    <dt>Hall</dt><dd th:text="${booking.hall.name}">Hall</dd>
+                    <dt>Location</dt><dd th:text="${booking.hall.location}">Location</dd>
+                    <dt>Event date</dt><dd th:text="${#temporals.format(booking.eventDate, 'dd MMM yyyy')}">Date</dd>
+                    <dt>Event type</dt><dd th:text="${booking.eventType}">Type</dd>
+                    <dt>Guests</dt><dd th:text="${booking.guests}">0</dd>
+                    <th:block th:if="${!#strings.isEmpty(booking.addOns)}">
+                        <dt>Add-ons</dt><dd th:text="${booking.addOns}">Extras</dd>
+                    </th:block>
+                    <th:block th:if="${booking.discountAmount > 0}">
+                        <dt>Coupon</dt>
+                        <dd th:text="${booking.couponCode + ' (-' + #numbers.formatDecimal(booking.discountAmount, 1, 'COMMA', 0, 'POINT') + ')'}">CODE</dd>
+                    </th:block>
+                    <dt>Payment</dt>
+                    <dd>
+                        <span th:switch="${booking.paymentStatus}">
+                            <span th:case="'PAID'">Paid</span>
+                            <span th:case="'PAY_AT_VENUE'">Pay at venue</span>
+                            <span th:case="*">Not paid yet</span>
+                        </span>
+                        <span th:if="${booking.paymentMethod != null}" th:text="${'(' + booking.paymentMethod + ')'}">(UPI)</span>
+                    </dd>
+                    <th:block th:if="${booking.transactionId != null}">
+                        <dt>Transaction</dt><dd th:text="${booking.transactionId}">TXN</dd>
+                    </th:block>
+                    <dt>Total</dt>
+                    <dd class="total">&#8377;<span th:text="${#numbers.formatDecimal(booking.totalAmount, 1, 'COMMA', 0, 'POINT')}">0</span></dd>
+                </dl>
+            </div>
+
+            <div class="col-md-4 qr-box">
+                <div id="qr" aria-label="Check-in QR code"></div>
+                <p class="small mt-2 mb-0">Show this QR code at the venue</p>
+                <p class="small text-muted mb-0">Ticket: <span th:text="${booking.ticketCode}">CODE</span></p>
+            </div>
+        </div>
+
+        <p class="small text-muted mt-4 mb-0">
+            This receipt was generated by the Function Hall Booking website.
+            It is valid only while the booking status is Confirmed.
+        </p>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script th:inline="javascript">
+    const ticket = /*[[${booking.ticketCode}]]*/ 'CODE';
+    const qrBox = document.getElementById('qr');
+    const checkInLink = window.location.origin + '/admin/check-in/' + ticket;
+    if (window.QRCode) {
+        new QRCode(qrBox, { text: checkInLink, width: 150, height: 150 });
+    } else {
+        qrBox.textContent = 'QR code could not load. Ticket: ' + ticket;
+    }
+
+    // Download the receipt as a real PDF file
+    const bookingNo = /*[[${booking.id}]]*/ 0;
+    const hallName = /*[[${booking.hall.name}]]*/ 'Hall';
+    document.getElementById('pdfBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('pdfBtn');
+        if (!window.html2pdf) { window.print(); return; }   // fallback if the PDF tool could not load
+        const card = document.getElementById('receiptCard');
+        // make sure everything is fully shown (no half-finished animations) in the file
+        card.querySelectorAll('.pm-r, .pm-img').forEach(e => e.classList.add('pm-in'));
+        card.classList.add('pdf-mode');
+        btn.classList.add('pm-busy');
+        try {
+            await html2pdf().set({
+                margin: 10,
+                filename: 'Booking-' + bookingNo + '-' + hallName.replace(/[^A-Za-z0-9]+/g, '-') + '.pdf',
+                image: { type: 'jpeg', quality: 0.95 },
+                html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            }).from(card).save();
+        } finally {
+            card.classList.remove('pdf-mode');
+            btn.classList.remove('pm-busy');
+        }
+    });
+</script>
+</body>
+</html>

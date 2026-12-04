@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Hall Photos')}"></head>
+<body>
+<style>
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+    .photo-tile { border-radius: 12px; overflow: hidden; border: 1px solid #d5e8e1; background: #ffffff; }
+    .photo-tile img { width: 100%; height: 130px; object-fit: cover; display: block; }
+    .photo-tile .tile-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; align-items: center; }
+    .cover-pill { font-size: .72rem; font-weight: 600; padding: .15rem .55rem; border-radius: 999px; background: #d8f3e6; color: #1f6b4a; }
+</style>
+
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <h2 class="mb-1">Photos: <span th:text="${hall.name}">Hall</span></h2>
+    <p class="text-muted">JPG, PNG or WEBP, up to 10 MB each. Up to 15 photos and 3 photos for the 360&deg; view.</p>
+
+    <div class="card p-3 mb-4">
+        <form th:action="@{/admin/halls/{id}/photos(id=${hall.id})}" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label" for="files">Choose pictures</label>
+                <input id="files" name="files" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" multiple required>
+            </div>
+            <div class="col-md-4">
+                <span class="form-label d-block">Type</span>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="kind" id="kindPhoto" value="photo" checked>
+                    <label class="form-check-label" for="kindPhoto">Normal photo</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="kind" id="kind360" value="360">
+                    <label class="form-check-label" for="kind360">360&deg; photo</label>
+                </div>
+            </div>
+            <div class="col-md-2"><button type="submit" class="btn w-100">Upload</button></div>
+        </form>
+        <p class="small text-muted mt-2 mb-0">
+            A 360&deg; photo must be a full panorama (twice as wide as it is tall), taken with a 360&deg; camera or a phone's panorama / photo-sphere mode.
+        </p>
+    </div>
+
+    <h5>Photos</h5>
+    <p th:if="${#lists.isEmpty(photos)}" class="text-muted">No photos yet.</p>
+    <div class="photo-grid mb-4" th:if="${!#lists.isEmpty(photos)}">
+        <div class="photo-tile" th:each="p : ${photos}">
+            <img th:src="${p.url}" th:alt="${hall.name + ' photo'}" loading="lazy">
+            <div class="tile-bar">
+                <span th:if="${p.url == hall.imageUrl}" class="cover-pill">Cover</span>
+                <form th:if="${p.url != hall.imageUrl}" th:action="@{/admin/halls/{h}/photos/{p}/cover(h=${hall.id},p=${p.id})}" method="post">
+                    <button type="submit" class="btn btn-sm">Set as cover</button>
+                </form>
+                <form th:action="@{/admin/halls/{h}/photos/{p}/delete(h=${hall.id},p=${p.id})}" method="post"
+                      onsubmit="return confirm('Delete this photo?')">
+                    <button type="submit" class="btn btn-sm text-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <h5>360&deg; photos</h5>
+    <p th:if="${#lists.isEmpty(panoramas)}" class="text-muted">No 360&deg; photos yet.</p>
+    <div class="photo-grid mb-4" th:if="${!#lists.isEmpty(panoramas)}">
+        <div class="photo-tile" th:each="p : ${panoramas}">
+            <img th:src="${p.url}" th:alt="${hall.name + ' 360 photo'}" loading="lazy">
+            <div class="tile-bar">
+                <form th:action="@{/admin/halls/{h}/photos/{p}/delete(h=${hall.id},p=${p.id})}" method="post"
+                      onsubmit="return confirm('Delete this 360 photo?')">
+                    <button type="submit" class="btn btn-sm text-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a class="btn btn-sm" th:href="@{/admin/halls}">&larr; Back to halls</a>
+        <a class="btn btn-sm" th:href="@{/halls/{id}(id=${hall.id})}" target="_blank">See hall page</a>
+    </div>
+</div>
+</body>
+</html>

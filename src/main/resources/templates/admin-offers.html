@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Dates & Offers')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <h2 class="mb-1">Dates &amp; Offers</h2>
+    <p class="text-muted mb-4">Weekends (Saturday and Sunday) automatically cost 10% extra.</p>
+
+    <div class="row g-4">
+        <!-- Closed days and festival prices -->
+        <div class="col-lg-6">
+            <div class="card p-3 h-100">
+                <h5>Closed days &amp; festival prices</h5>
+                <form th:action="@{/admin/offers/dates}" method="post" class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label" for="date">Date</label>
+                        <input id="date" name="date" type="date" class="form-control" th:min="${today}" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="hallId">Hall</label>
+                        <select id="hallId" name="hallId" class="form-select">
+                            <option value="">All halls</option>
+                            <option th:each="h : ${halls}" th:value="${h.id}" th:text="${h.name}">Hall</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="type">Type</label>
+                        <select id="type" name="type" class="form-select">
+                            <option value="CLOSED">Closed (no bookings)</option>
+                            <option value="PEAK">Festival price</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="extraPercent">Festival extra %</label>
+                        <input id="extraPercent" name="extraPercent" type="number" min="1" max="200" class="form-control" placeholder="e.g. 25">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="note">Reason (shown to customers)</label>
+                        <input id="note" name="note" maxlength="80" class="form-control" placeholder="e.g. Diwali, Repairs">
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn">Add date</button></div>
+                </form>
+
+                <p th:if="${#lists.isEmpty(specialDates)}" class="text-muted mb-0">No closed or festival dates yet.</p>
+                <table class="table table-sm align-middle mb-0" th:if="${!#lists.isEmpty(specialDates)}">
+                    <tr><th>Date</th><th>Hall</th><th>Type</th><th>Reason</th><th></th></tr>
+                    <tr th:each="s : ${specialDates}">
+                        <td th:text="${#temporals.format(s.specialDate, 'dd MMM yyyy')}">date</td>
+                        <td th:text="${s.hallId == null ? 'All halls' : hallNames[s.hallId]}">hall</td>
+                        <td th:text="${s.type == 'CLOSED' ? 'Closed' : 'Festival +' + s.extraPercent + '%'}">type</td>
+                        <td th:text="${s.note != null ? s.note : '-'}">note</td>
+                        <td>
+                            <form th:action="@{/admin/offers/dates/{id}/delete(id=${s.id})}" method="post">
+                                <button type="submit" class="btn btn-sm">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Coupons -->
+        <div class="col-lg-6">
+            <div class="card p-3 h-100">
+                <h5>Coupon codes</h5>
+                <form th:action="@{/admin/offers/coupons}" method="post" class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label" for="code">Code</label>
+                        <input id="code" name="code" class="form-control" pattern="[A-Za-z0-9@#._\-]{3,30}" maxlength="30" title="3 to 30 characters: letters, numbers or @ # . _ - (no spaces)"
+                               placeholder="e.g. WEDDING10" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="percentOff">Discount %</label>
+                        <input id="percentOff" name="percentOff" type="number" min="1" max="90" class="form-control" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="maxUses">Max uses (optional)</label>
+                        <input id="maxUses" name="maxUses" type="number" min="1" class="form-control" placeholder="No limit">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="validUntil">Valid until (optional)</label>
+                        <input id="validUntil" name="validUntil" type="date" class="form-control" th:min="${today}">
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn">Create coupon</button></div>
+                </form>
+
+                <p th:if="${#lists.isEmpty(coupons)}" class="text-muted mb-0">No coupons yet.</p>
+                <table class="table table-sm align-middle mb-0" th:if="${!#lists.isEmpty(coupons)}">
+                    <tr><th>Code</th><th>Off</th><th>Used</th><th>Until</th><th>Status</th><th></th></tr>
+                    <tr th:each="c : ${coupons}">
+                        <td><strong th:text="${c.code}">CODE</strong></td>
+                        <td th:text="${c.percentOff + '%'}">10%</td>
+                        <td th:text="${c.usedCount + (c.maxUses != null ? ' / ' + c.maxUses : '')}">0</td>
+                        <td th:text="${c.validUntil != null ? #temporals.format(c.validUntil, 'dd MMM yyyy') : '-'}">-</td>
+                        <td th:text="${c.active ? 'On' : 'Off'}">On</td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a class="btn btn-sm" th:href="@{/admin/offers/coupons/{id}/edit(id=${c.id})}">Edit</a>
+                                <form th:action="@{/admin/offers/coupons/{id}/toggle(id=${c.id})}" method="post">
+                                    <button type="submit" class="btn btn-sm" th:text="${c.active ? 'Turn off' : 'Turn on'}">Turn off</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <a class="btn btn-sm mt-4" th:href="@{/admin}">&larr; Back to dashboard</a>
+</div>
+</body>
+</html>

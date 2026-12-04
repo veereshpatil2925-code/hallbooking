@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Change date')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5" style="max-width:640px">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h3 class="mb-1">Change date</h3>
+            <p class="text-muted mb-3">
+                <strong th:text="${booking.hall.name}">Hall</strong> &middot;
+                <span th:text="${booking.eventType}">Wedding</span> &middot;
+                now on <strong th:text="${booking.eventDate}">2026-12-01</strong>
+            </p>
+
+            <!-- Calendar: green = free, pink = booked, grey = closed -->
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <button type="button" class="btn btn-sm" id="prevM" aria-label="Previous month">&lsaquo;</button>
+                <strong id="mTitle">Month</strong>
+                <button type="button" class="btn btn-sm" id="nextM" aria-label="Next month">&rsaquo;</button>
+            </div>
+            <div class="cal-grid cal-head mb-1"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+            <div class="cal-grid" id="cal"></div>
+            <p class="small text-muted mt-2 mb-3">
+                <span class="cal-key free"></span>Free &nbsp; <span class="cal-key booked"></span>Booked &nbsp; <span class="cal-key closed"></span>Closed &nbsp; Tap a free day to choose it.
+            </p>
+
+            <form th:action="@{/my-bookings/{id}/reschedule(id=${booking.id})}" method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="newDate">New date</label>
+                    <input type="date" id="newDate" name="newDate" class="form-control" th:min="${today}" required>
+                    <div class="small text-danger mt-1" id="dateWarn" aria-live="polite"></div>
+                </div>
+                <div class="alert alert-info small">
+                    The price stays the same. You can change the date only once, and the new date needs approval again.
+                </div>
+                <div class="d-flex gap-2">
+                    <a class="btn" th:href="@{/my-bookings}">Back</a>
+                    <button class="btn btn-primary flex-fill" type="submit" id="moveBtn">Move my booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-head span { font-size: .75rem; }
+    .cal-day { padding: .45rem 0; border: 0; border-radius: 8px; font-size: .88rem; }
+    .cal-day.free { cursor: pointer; }
+    .cal-day.booked, .cal-day.closed, .cal-day.past { cursor: not-allowed; }
+    .cal-day.past { opacity: .35; }
+    .cal-day.current { box-shadow: inset 0 0 0 2px #2A1838; }
+    .cal-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    .cal-key.closed { background: #9E96AE; }
+</style>
+
+<script th:inline="javascript">
+    const booked = new Set(/*[[${bookedDates}]]*/ []);
+    const closed = new Set(/*[[${closedDates}]]*/ []);
+    const current = /*[[${booking.eventDate.toString()}]]*/ '';
+    const today = /*[[${today}]]*/ '';
+    const input = document.getElementById('newDate');
+    const warn = document.getElementById('dateWarn');
+    const cal = document.getElementById('cal');
+    const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    let view = new Date(current + 'T00:00:00');
+    view.setDate(1);
+
+    function draw() {
+        document.getElementById('mTitle').textContent = view.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+        cal.innerHTML = '';
+        const first = (view.getDay() + 6) % 7;            // Monday first
+        for (let i = 0; i < first; i++) cal.appendChild(document.createElement('span'));
+        const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+        for (let d = 1; d <= days; d++) {
+            const day = iso(new Date(view.getFullYear(), view.getMonth(), d));
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = d;
+            let kind = 'free';
+            if (day < today) kind = 'past';
+            else if (day === current) kind = 'booked current';
+            else if (closed.has(day)) kind = 'closed';
+            else if (booked.has(day)) kind = 'booked';
+            b.className = 'cal-day ' + kind + (day === input.value ? ' picked' : '');
+            if (kind === 'free') b.addEventListener('click', () => { input.value = day; check(); draw(); });
+            else b.disabled = true;
+            cal.appendChild(b);
+        }
+    }
+    function check() {
+        const v = input.value;
+        let msg = '';
+        if (v && v === current) msg = 'This is your current date. Choose a different day.';
+        else if (closed.has(v)) msg = 'The hall is closed on this day.';
+        else if (booked.has(v)) msg = 'This day is already booked. Choose a green day.';
+        warn.textContent = msg;
+        document.getElementById('moveBtn').disabled = !!msg;
+    }
+    document.getElementById('prevM').addEventListener('click', () => { view.setMonth(view.getMonth() - 1); draw(); });
+    document.getElementById('nextM').addEventListener('click', () => { view.setMonth(view.getMonth() + 1); draw(); });
+    input.addEventListener('change', () => {
+        check();
+        if (input.value) { const d = new Date(input.value + 'T00:00:00'); view = new Date(d.getFullYear(), d.getMonth(), 1); }
+        draw();
+    });
+    draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Manage Bookings')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="m-0">All Bookings</h2>
+        <a class="btn btn-sm"
+           th:href="${filter == 'ALL'} ? @{/admin/bookings/export} : @{/admin/bookings/export(status=${filter})}">Download Excel</a>
+    </div>
+
+    <!-- Filter by status -->
+    <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filter bookings">
+        <a class="btn btn-sm" th:href="@{/admin/bookings}" th:classappend="${filter == 'ALL'} ? 'fw-bold border-2'"
+           th:attr="aria-current=${filter == 'ALL'} ? 'page'">All (<span th:text="${countAll}">0</span>)</a>
+        <a class="btn btn-sm" th:href="@{/admin/bookings(status='PENDING')}" th:classappend="${filter == 'PENDING'} ? 'fw-bold border-2'"
+           th:attr="aria-current=${filter == 'PENDING'} ? 'page'">Pending (<span th:text="${countPending}">0</span>)</a>
+        <a class="btn btn-sm" th:href="@{/admin/bookings(status='APPROVED')}" th:classappend="${filter == 'APPROVED'} ? 'fw-bold border-2'"
+           th:attr="aria-current=${filter == 'APPROVED'} ? 'page'">Approved (<span th:text="${countApproved}">0</span>)</a>
+        <a class="btn btn-sm" th:href="@{/admin/bookings(status='REJECTED')}" th:classappend="${filter == 'REJECTED'} ? 'fw-bold border-2'"
+           th:attr="aria-current=${filter == 'REJECTED'} ? 'page'">Rejected (<span th:text="${countRejected}">0</span>)</a>
+        <a class="btn btn-sm" th:href="@{/admin/bookings(status='CANCELLED')}" th:classappend="${filter == 'CANCELLED'} ? 'fw-bold border-2'"
+           th:attr="aria-current=${filter == 'CANCELLED'} ? 'page'">Cancelled (<span th:text="${countCancelled}">0</span>)</a>
+    </div>
+
+    <div class="alert alert-info" th:if="${#lists.isEmpty(bookings)}">No bookings here.</div>
+
+    <div class="table-responsive" th:if="${!#lists.isEmpty(bookings)}">
+        <table class="table table-bordered bg-white align-middle">
+            <thead class="table-dark">
+            <tr>
+                <th>Customer</th><th>Hall</th><th>Date</th><th>Event</th>
+                <th>Guests</th><th>Amount</th><th>Status</th><th>Payment</th><th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${bookings}">
+                <td>
+                    <div th:text="${b.user.name}">Name</div>
+                    <div class="small text-muted" th:text="${b.user.email}">email</div>
+                    <div class="small text-muted" th:text="${b.user.phone}">phone</div>
+                </td>
+                <td th:text="${b.hall.name}">Hall</td>
+                <td th:text="${b.eventDate}">Date</td>
+                <td><span th:text="${b.eventType}">Event</span><div class="small text-muted" th:if="${!#strings.isEmpty(b.addOns)}" th:text="${'+ ' + b.addOns}">Add-ons</div></td>
+                <td th:text="${b.guests}">0</td>
+                <td>&#8377;<span th:text="${#numbers.formatDecimal(b.totalAmount, 1, 'COMMA', 0, 'POINT')}">0</span></td>
+                <td>
+                    <span class="badge" th:text="${b.status}"
+                          th:classappend="${b.status == 'APPROVED' ? 'bg-success' : (b.status == 'PENDING' ? 'bg-warning text-dark' : (b.status == 'REJECTED' ? 'bg-danger' : 'bg-secondary'))}">STATUS</span>
+                    <div class="small mt-1" th:if="${b.checkedInAt != null}">
+                        &#10003; Checked in
+                        <span class="text-muted" th:text="${#temporals.format(b.checkedInAt, 'dd MMM, hh:mm a')}">time</span>
+                    </div>
+                </td>
+                <td>
+                    <span th:if="${b.paymentStatus == 'PAID'}" class="badge bg-success">Paid</span>
+                    <span th:if="${b.paymentStatus == 'PAY_AT_VENUE'}" class="badge bg-info text-dark">Pay at venue</span>
+                    <span th:if="${b.paymentStatus == 'REFUNDED'}" class="badge bg-secondary">Refunded</span>
+                    <span th:if="${(b.paymentStatus == null or b.paymentStatus == 'UNPAID') and (b.status == 'PENDING' or b.status == 'APPROVED')}"
+                          class="badge bg-warning text-dark">Unpaid</span>
+                    <span th:if="${(b.paymentStatus == null or b.paymentStatus == 'UNPAID') and (b.status == 'CANCELLED' or b.status == 'REJECTED')}">-</span>
+                    <div class="small text-muted" th:if="${b.paymentMethod != null}" th:text="${b.paymentMethod}">UPI</div>
+                    <div class="small text-muted" th:if="${b.transactionId != null}" th:text="${b.transactionId}">TXN</div>
+                </td>
+                <td>
+                    <form th:if="${b.status == 'PENDING'}"
+                          th:action="@{/admin/bookings/{id}/status(id=${b.id})}" method="post"
+                          class="d-flex gap-1">
+                        <button name="status" value="APPROVED" class="btn btn-sm btn-success" type="submit">Approve</button>
+                        <button name="status" value="REJECTED" class="btn btn-sm btn-danger" type="submit">Reject</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pages -->
+    <nav class="d-flex flex-wrap align-items-center gap-2 my-3" th:if="${totalPages > 1}" aria-label="Booking pages">
+        <a class="btn btn-sm" th:if="${page > 1}"
+           th:href="${filter == 'ALL'} ? @{/admin/bookings(page=${page - 1})} : @{/admin/bookings(status=${filter},page=${page - 1})}">&larr; Previous</a>
+        <span class="small" th:text="${'Page ' + page + ' of ' + totalPages + ' (' + shownCount + ' bookings)'}">Page 1 of 1</span>
+        <a class="btn btn-sm" th:if="${page < totalPages}"
+           th:href="${filter == 'ALL'} ? @{/admin/bookings(page=${page + 1})} : @{/admin/bookings(status=${filter},page=${page + 1})}">Next &rarr;</a>
+    </nav>
+
+    <a class="btn btn-link ps-0" th:href="@{/admin}">&larr; Back to dashboard</a>
+</div>
+</body>
+</html>

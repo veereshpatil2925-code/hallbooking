@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Admin Dashboard')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <h2 class="mb-4">Admin Dashboard</h2>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card text-center shadow-sm"><div class="card-body">
+                <div class="fs-2" th:text="${hallCount}">0</div><div class="text-muted">Halls</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center shadow-sm"><div class="card-body">
+                <div class="fs-2" th:text="${totalBookings}">0</div><div class="text-muted">Total bookings</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center shadow-sm"><div class="card-body">
+                <div class="fs-2 text-warning" th:text="${pendingBookings}">0</div><div class="text-muted">Pending</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card text-center shadow-sm"><div class="card-body">
+                <div class="fs-2 text-success" th:text="${approvedBookings}">0</div><div class="text-muted">Approved</div>
+            </div></div>
+        </div>
+    </div>
+
+    <p class="mb-4">Revenue received (paid online):
+        <strong>&#8377;<span th:text="${#numbers.formatInteger(totalRevenue, 1, 'COMMA')}">0</span></strong>
+    </p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+            <div class="card p-3 h-100">
+                <h5 class="mb-1">Bookings per month</h5>
+                <p class="small text-muted mb-2">Pending and approved bookings, by event date</p>
+                <div class="chart-box"><canvas id="bookingsChart" role="img" aria-label="Bookings per month bar chart"></canvas></div>
+                <details class="mt-2 small"><summary>Show as table</summary>
+                    <table class="table table-sm mt-2 mb-0">
+                        <tr><th>Month</th><th>Bookings</th></tr>
+                        <tr th:each="m, i : ${months}"><td th:text="${m}">Jan</td><td th:text="${bookingsPerMonth[i.index]}">0</td></tr>
+                    </table>
+                </details>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card p-3 h-100">
+                <h5 class="mb-1">Revenue per month</h5>
+                <p class="small text-muted mb-2">Paid bookings only, by event date</p>
+                <div class="chart-box"><canvas id="revenueChart" role="img" aria-label="Revenue per month bar chart"></canvas></div>
+                <details class="mt-2 small"><summary>Show as table</summary>
+                    <table class="table table-sm mt-2 mb-0">
+                        <tr><th>Month</th><th>Revenue</th></tr>
+                        <tr th:each="m, i : ${months}"><td th:text="${m}">Jan</td><td th:text="${'₹' + #numbers.formatInteger(revenuePerMonth[i.index], 1, 'COMMA')}">0</td></tr>
+                    </table>
+                </details>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="card p-3">
+                <h5 class="mb-1">Most booked halls</h5>
+                <p class="small text-muted mb-2">Pending and approved bookings</p>
+                <p th:if="${#lists.isEmpty(hallNames)}" class="text-muted mb-0">No bookings yet.</p>
+                <div th:if="${!#lists.isEmpty(hallNames)}" class="chart-box short"><canvas id="hallChart" role="img" aria-label="Most booked halls bar chart"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <a class="btn btn-primary me-2" th:href="@{/admin/halls}">Manage Halls</a>
+    <a class="btn btn-dark me-2" th:href="@{/admin/bookings}">Manage Bookings</a>
+    <a class="btn me-2" th:href="@{/admin/check-in}">QR Check-in</a>
+    <a class="btn" th:href="@{/admin/offers}">Dates &amp; Offers</a>
+    <a class="btn btn-primary ms-2" th:href="@{/admin/report}">Monthly report</a>
+</div>
+
+<style>
+    .chart-box { position: relative; height: 240px; }
+    .chart-box.short { height: 220px; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script th:inline="javascript">
+    const months = /*[[${months}]]*/ [];
+    const bookingsPerMonth = /*[[${bookingsPerMonth}]]*/ [];
+    const revenuePerMonth = /*[[${revenuePerMonth}]]*/ [];
+    const hallNames = /*[[${hallNames}]]*/ [];
+    const hallCounts = /*[[${hallCounts}]]*/ [];
+    const rupees = n => '\u20B9' + Number(n).toLocaleString('en-IN');
+
+    if (window.Chart) {
+        Chart.defaults.font.family = 'Poppins, sans-serif';
+        Chart.defaults.color = '#55665f';
+
+        const bar = { backgroundColor: '#2f7d68', borderRadius: 4, maxBarThickness: 28 };
+        const grid = { color: '#e3ece8' };
+        const base = (horizontal, money) => ({
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: horizontal ? 'y' : 'x',
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: c => money ? rupees(c.raw) : c.raw + ' booking' + (c.raw === 1 ? '' : 's') } }
+            },
+            scales: {
+                x: horizontal
+                    ? { beginAtZero: true, grid, ticks: { precision: 0 } }
+                    : { grid: { display: false } },
+                y: horizontal
+                    ? { grid: { display: false } }
+                    : { beginAtZero: true, grid, ticks: { precision: 0, callback: v => money ? rupees(v) : v } }
+            }
+        });
+
+        new Chart(document.getElementById('bookingsChart'), {
+            type: 'bar',
+            data: { labels: months, datasets: [{ ...bar, data: bookingsPerMonth }] },
+            options: base(false, false)
+        });
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'bar',
+            data: { labels: months, datasets: [{ ...bar, data: revenuePerMonth }] },
+            options: base(false, true)
+        });
+        const hallCanvas = document.getElementById('hallChart');
+        if (hallCanvas) {
+            new Chart(hallCanvas, {
+                type: 'bar',
+                data: { labels: hallNames, datasets: [{ ...bar, data: hallCounts }] },
+                options: base(true, false)
+            });
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Find the best hall')}"></head>
+<body>
+<style>
+    .rec-head { text-align: center; padding: 1.5rem 0 1.2rem; }
+    body .rec-head h1 { font-family: 'Playfair Display', Georgia, serif; font-size: clamp(1.7rem, 4vw, 2.5rem); margin: 0; }
+    .rec-head h1 span { color: #ffd3dc; font-style: italic; }
+    .rec-form { padding: 14px; border-radius: 18px; margin-bottom: 1.5rem; }
+    .match { padding: 1.1rem; border-radius: 18px; height: 100%; }
+    .rank { font-size: .75rem; letter-spacing: 2px; text-transform: uppercase; opacity: .85; }
+    body .match h3 { font-family: 'Playfair Display', Georgia, serif; font-size: 1.35rem; margin: .2rem 0; }
+    .score { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .2); overflow: hidden; margin: .4rem 0 .2rem; }
+    .score > div { height: 100%; background: #9be7c4; border-radius: 999px; }
+    .reasons { list-style: none; padding: 0; margin: .6rem 0 1rem; }
+    .reasons li::before { content: "\2713  "; color: #9be7c4; }
+</style>
+
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5">
+    <div class="rec-head">
+        <h1>Find the <span>best hall</span> for you</h1>
+        <p class="mb-0">Tell us about your event and we will suggest the top 3 matches.</p>
+    </div>
+
+    <form class="card rec-form" th:action="@{/recommend}" method="get">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="event">Event</label>
+                <select id="event" name="event" class="form-select" required>
+                    <option value="">Choose event</option>
+                    <option th:each="e : ${events}" th:value="${e}" th:text="${e}" th:selected="${e == event}">Wedding</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="guests">Guests</label>
+                <input id="guests" name="guests" type="number" min="1" class="form-control" th:value="${guests}" placeholder="e.g. 200" required>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="budget">Budget per day (&#8377;)</label>
+                <input id="budget" name="budget" type="number" min="1" step="1" class="form-control"
+                       th:value="${budget != null ? #numbers.formatDecimal(budget, 1, 0) : ''}" placeholder="e.g. 50000" required>
+            </div>
+            <div class="col-12 col-md-2">
+                <button type="submit" class="btn w-100">Suggest halls</button>
+            </div>
+        </div>
+    </form>
+
+    <div th:if="${searched and #lists.isEmpty(matches)}" class="alert">
+        No hall fits <span th:text="${guests}">0</span> guests within &#8377;<span th:text="${#numbers.formatDecimal(budget, 1, 'COMMA', 0, 'POINT')}">0</span>.
+        Try a higher budget or fewer guests.
+    </div>
+
+    <div class="row g-3" th:if="${!#lists.isEmpty(matches)}">
+        <div class="col-12 col-md-4" th:each="m, i : ${matches}">
+            <div class="card match">
+                <div class="rank" th:text="${i.index == 0 ? 'Best match' : '#' + (i.index + 1)}">Best match</div>
+                <h3 th:text="${m.hall().name}">Hall</h3>
+                <p class="hall-loc mb-1" th:text="${m.hall().location}">Location</p>
+                <p class="mb-1">
+                    &#8377;<span th:text="${#numbers.formatDecimal(m.hall().pricePerDay, 1, 'COMMA', 0, 'POINT')}">0</span> / day
+                    &middot; up to <span th:text="${m.hall().capacity}">0</span> guests
+                </p>
+                <div class="score" role="img" th:attr="aria-label=${'Match score ' + m.score() + ' out of 100'}">
+                    <div th:style="${'width:' + m.score() + '%'}"></div>
+                </div>
+                <small th:text="${'Match score ' + m.score() + ' / 100'}">Match score</small>
+                <ul class="reasons">
+                    <li th:each="r : ${m.reasons()}" th:text="${r}">Reason</li>
+                </ul>
+                <div class="d-flex gap-2 mt-auto">
+                    <a class="btn btn-sm flex-fill" th:href="@{/halls/{id}(id=${m.hall().id})}">View &amp; book</a>
+                    <a class="btn btn-sm flex-fill" th:href="@{/reviews/{id}(id=${m.hall().id})}">&#9733; Reviews</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <p class="small mt-4 mb-0" th:if="${searched}">
+        Suggestions are based on size, price, event type and customer ratings.
+    </p>
+    <a class="btn btn-sm mt-3" th:href="@{/our-halls}">&larr; See all halls</a>
+</div>
+</body>
+</html>

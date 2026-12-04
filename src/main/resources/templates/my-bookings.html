@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('My Bookings')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <h2 class="mb-3">My Bookings</h2>
+    <div class="alert alert-info" th:if="${#lists.isEmpty(bookings)}">
+        You have no bookings yet. <a th:href="@{/}">Browse halls</a>
+    </div>
+
+    <div class="table-responsive" th:if="${!#lists.isEmpty(bookings)}">
+        <table class="table table-bordered bg-white align-middle">
+            <thead class="table-dark">
+            <tr>
+                <th>Hall</th><th>Date</th><th>Event</th><th>Guests</th><th>Amount</th>
+                <th>Status</th><th>Payment</th><th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${bookings}">
+                <td th:text="${b.hall.name}">Hall</td>
+                <td><span th:text="${b.eventDate}">Date</span>
+                    <div class="small text-muted" th:if="${b.originalDate != null}">moved from <span th:text="${b.originalDate}">date</span></div></td>
+                <td><span th:text="${b.eventType}">Event</span><div class="small text-muted" th:if="${!#strings.isEmpty(b.addOns)}" th:text="${'+ ' + b.addOns}">Add-ons</div></td>
+                <td th:text="${b.guests}">0</td>
+                <td>&#8377;<span th:text="${#numbers.formatDecimal(b.totalAmount, 1, 'COMMA', 0, 'POINT')}">0</span></td>
+                <td>
+                    <span class="badge" th:text="${b.status}"
+                          th:classappend="${b.status == 'APPROVED' ? 'bg-success' : (b.status == 'PENDING' ? 'bg-warning text-dark' : (b.status == 'REJECTED' ? 'bg-danger' : 'bg-secondary'))}">STATUS</span>
+                </td>
+                <td>
+                    <span th:if="${b.paymentStatus == 'PAID'}" class="badge bg-success">Paid</span>
+                    <span th:if="${b.paymentStatus == 'PAY_AT_VENUE'}" class="badge bg-info text-dark">Pay at venue</span>
+                    <span th:if="${b.paymentStatus == 'REFUNDED'}" class="badge bg-secondary">Refunded</span>
+                    <span th:if="${b.paymentStatus == 'PARTLY_REFUNDED'}" class="badge bg-secondary">Partly refunded</span>
+                    <span th:if="${b.paymentStatus == 'NO_REFUND'}" class="badge bg-secondary">No refund</span>
+                    <div class="small text-success" th:if="${b.refundAmount != null and b.refundAmount.signum() > 0}">
+                        Refund &#8377;<span th:text="${#numbers.formatDecimal(b.refundAmount, 1, 'COMMA', 0, 'POINT')}">0</span></div>
+                    <span th:if="${(b.paymentStatus == null or b.paymentStatus == 'UNPAID') and (b.status == 'PENDING' or b.status == 'APPROVED')}"
+                          class="badge bg-warning text-dark">Unpaid</span>
+                    <span th:if="${(b.paymentStatus == null or b.paymentStatus == 'UNPAID') and (b.status == 'CANCELLED' or b.status == 'REJECTED')}">-</span>
+                    <div class="small text-muted" th:if="${b.paymentMethod != null}" th:text="${b.paymentMethod}">UPI</div>
+                    <div class="small text-muted" th:if="${b.transactionId != null}" th:text="${b.transactionId}">TXN</div>
+                </td>
+                <td>
+                    <div class="d-flex flex-wrap gap-1">
+                        <a th:if="${(b.status == 'PENDING' or b.status == 'APPROVED') and b.paymentStatus != 'PAID'}"
+                           class="btn btn-sm btn-primary"
+                           th:href="@{/bookings/{id}/pay(id=${b.id})}">Pay now</a>
+                        <a th:if="${b.status == 'PENDING' or b.status == 'APPROVED'}"
+                           class="btn btn-sm"
+                           th:href="@{/bookings/{id}/receipt(id=${b.id})}">Receipt</a>
+                        <a th:if="${moveBlocks[b.id] == ''}" class="btn btn-sm btn-outline-primary"
+                           th:href="@{/my-bookings/{id}/reschedule(id=${b.id})}">Change date</a>
+                        <form th:if="${refunds[b.id] != null}"
+                              th:action="@{/my-bookings/{id}/cancel(id=${b.id})}" method="post"
+                              th:data-msg="${'Cancel this booking? ' + refunds[b.id].reason() + (refunds[b.id].amount().signum() > 0 ? ' You will get back Rs ' + #numbers.formatDecimal(refunds[b.id].amount(), 1, 'COMMA', 0, 'POINT') + '.' : '')}"
+                              onsubmit="return confirm(this.dataset.msg)">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+                        </form>
+                    </div>
+                    <div class="small text-muted mt-1" th:if="${refunds[b.id] != null and b.paymentStatus == 'PAID'}">
+                        If cancelled now: <strong th:text="${refunds[b.id].percent() + '% back'}">100% back</strong>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card mt-4" th:if="${!#lists.isEmpty(bookings)}">
+        <div class="card-body">
+            <h5 class="mb-2">Cancellation and date change policy</h5>
+            <ul class="mb-0 small">
+                <li>Not approved yet: <strong>full refund</strong> if you cancel.</li>
+                <li>Approved: <strong>100%</strong> back if you cancel <span th:text="${fullRefundDays}">30</span>+ days before the event,
+                    <strong>50%</strong> back at <span th:text="${halfRefundDays}">7</span>&ndash;<span th:text="${fullRefundDays - 1}">29</span> days, and <strong>nothing</strong> back after that.</li>
+                <li>Bookings paid at the venue or not paid yet have nothing to refund.</li>
+                <li>You can change the date <strong>once for free</strong>, at least <span th:text="${rescheduleDays}">7</span> days before the event. The price stays the same, and the new date needs approval again.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+</body>
+</html>

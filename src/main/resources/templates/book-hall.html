@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Book Hall')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5" style="max-width:600px">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h3 class="mb-1"><th:block th:text="#{bk.book}">Book:</th:block> <span th:text="${hall.name}">Hall</span></h3>
+            <p class="text-muted" th:text="${hall.location}">Location</p>
+            <p><th:block th:text="#{common.capacity}">Capacity:</th:block> <strong th:text="${hall.capacity}">0</strong> <th:block th:text="#{common.guests}">guests</th:block> &middot;
+                <th:block th:text="#{bk.base}">Base price:</th:block> &#8377;<strong th:text="${#numbers.formatDecimal(hall.pricePerDay, 1, 'COMMA', 0, 'POINT')}">0</strong> <th:block th:text="#{common.perday}">/ day</th:block></p>
+
+            <form th:action="@{/halls/{id}/book(id=${hall.id})}" method="post">
+                <div class="mb-3">
+                    <label class="form-label" th:text="#{bk.date}">Event date</label>
+                    <input type="date" name="eventDate" class="form-control" th:min="${today}" th:value="${presetDate}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" th:text="#{bk.type}">Event type</label>
+                    <select name="eventType" id="eventType" class="form-select" required>
+                        <option value="Wedding" th:text="#{event.Wedding}">Wedding</option>
+                        <option value="Reception" th:text="#{event.Reception}">Reception</option>
+                        <option value="Engagement" th:text="#{event.Engagement}">Engagement</option>
+                        <option value="Birthday" th:text="#{event.Birthday}">Birthday</option>
+                        <option value="Corporate" th:text="#{event.Corporate}">Corporate</option>
+                        <option value="Other" th:text="#{event.Other}">Other</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" th:text="#{bk.guests}">Number of guests</label>
+                    <input type="number" name="guests" class="form-control" min="1" th:max="${hall.capacity}" required>
+                </div>
+
+                <fieldset class="mb-3">
+                    <legend class="form-label fs-6" th:text="#{bk.addons}">Add-ons (optional)</legend>
+                    <div class="form-check" th:each="a, i : ${addOns}">
+                        <input class="form-check-input addon" type="checkbox" name="addOns"
+                               th:id="${'addon' + i.index}" th:value="${a.name()}"
+                               th:data-price="${a.price()}" th:data-per-guest="${a.perGuest()}">
+                        <label class="form-check-label" th:for="${'addon' + i.index}">
+                            <span th:text="${a.name()}">Decoration</span>
+                            &middot; &#8377;<span th:text="${#numbers.formatInteger(a.price(), 1, 'COMMA')}">0</span>
+                            <span th:if="${a.perGuest()}" th:text="#{bk.perguest}">per guest</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div class="mb-3">
+                    <label class="form-label" for="couponCode" th:text="#{bk.coupon}">Coupon code (optional)</label>
+                    <div class="d-flex gap-2">
+                        <input id="couponCode" name="couponCode" class="form-control" maxlength="30" autocomplete="off">
+                        <button type="button" id="applyCoupon" class="btn" th:text="#{bk.apply}">Apply</button>
+                    </div>
+                    <div id="couponMsg" class="small mt-1" aria-live="polite"></div>
+                </div>
+
+                <!-- Live price breakdown (like a bill) -->
+                <div class="bill mb-3" aria-live="polite">
+                    <div class="bill-title" th:text="#{bk.bill}">Price breakdown</div>
+                    <div id="billRows"></div>
+                    <div class="bill-total">
+                        <span th:text="#{bk.js.total}">Total</span>
+                        <strong>&#8377;<span id="estimate">0</span></strong>
+                    </div>
+                    <div class="small text-muted mt-2"><th:block th:text="#{bk.note}">Weddings and receptions cost 20% extra, corporate events 10% extra.</th:block>
+                        <th:block th:text="#{bk.weekend.before}">Weekends cost</th:block> <span th:text="${weekendExtra}">10</span><th:block th:text="#{bk.weekend.after}">% extra, and festival days may cost more.</th:block></div>
+                    <div class="small text-danger" id="closedWarn"></div>
+                </div>
+                <style>
+                    .bill { background: #fff; border: 1.5px dashed #D9CBE6; border-radius: 16px; padding: 16px 18px; }
+                    .bill-title { font-weight: 600; margin-bottom: 8px; }
+                    .bill-row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px dotted #E4DDEE; font-size: .95rem; animation: billIn .4s ease both; }
+                    .bill-row span:first-child { color: #6E6480; }
+                    .bill-row.minus strong { color: #2E7D5B; }
+                    .bill-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 10px; font-size: 1.1rem; }
+                    .bill-total strong { font-size: 1.5rem; color: #C2185B; }
+                    @keyframes billIn { from { opacity: 0; transform: translateY(-4px); } }
+                </style>
+
+                <button class="btn btn-primary w-100" type="submit" th:text="#{bk.request}">Request booking</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const T = {
+        'bk.js.closed': /*[[#{bk.js.closed}]]*/ '',
+        'bk.js.hall': /*[[#{bk.js.hall}]]*/ '',
+        'bk.js.addons': /*[[#{bk.js.addons}]]*/ '',
+        'bk.js.coupon': /*[[#{bk.js.coupon}]]*/ '',
+        'bk.js.weekend': /*[[#{bk.js.weekend}]]*/ '',
+        'bk.js.festival': /*[[#{bk.js.festival}]]*/ '',
+        'bk.js.couponfail': /*[[#{bk.js.couponfail}]]*/ '',
+        'bk.js.base': /*[[#{bk.js.base}]]*/ '',
+        'bk.js.event': /*[[#{bk.js.event}]]*/ '',
+        'bk.js.pg': /*[[#{bk.js.pg}]]*/ ''
+    };
+    const base = /*[[${hall.pricePerDay}]]*/ 0;
+    const multipliers = {"Wedding": 1.2, "Reception": 1.2, "Corporate": 1.1};
+    const select = document.getElementById('eventType');
+    const guestsInput = document.querySelector('input[name="guests"]');
+    const boxes = document.querySelectorAll('.addon');
+    const rupees = n => '\u20B9' + Math.round(n).toLocaleString('en-IN');
+    const weekendExtra = /*[[${weekendExtra}]]*/ 10;
+    const festivalDates = /*[[${festivalDates}]]*/ {};
+    const closedDates = new Set(/*[[${closedDates}]]*/ []);
+    const dateBox = document.querySelector('input[name="eventDate"]');
+    const couponBox = document.getElementById('couponCode');
+    const couponMsg = document.getElementById('couponMsg');
+    let couponPercent = 0;
+
+    // Extra % for the chosen date (festival or weekend, whichever is higher)
+    function dateExtra() {
+        if (!dateBox.value) return { pct: 0, why: '' };
+        const festival = festivalDates[dateBox.value] || 0;
+        const day = new Date(dateBox.value + 'T00:00:00').getDay();
+        const weekend = (day === 0 || day === 6) ? weekendExtra : 0;
+        if (festival >= weekend && festival > 0) return { pct: festival, why: T['bk.js.festival'] + ' +' + festival + '%' };
+        if (weekend > 0) return { pct: weekend, why: T['bk.js.weekend'] + ' +' + weekend + '%' };
+        return { pct: 0, why: '' };
+    }
+
+    function updateEstimate() {
+        const extra = dateExtra();
+        document.getElementById('closedWarn').textContent =
+            closedDates.has(dateBox.value) ? T['bk.js.closed'] : '';
+        const mult = multipliers[select.value] || 1;
+        const eventCost = base * mult - base;                    // wedding +20%, corporate +10%
+        const dayCost = base * mult * (extra.pct / 100);         // weekend or festival extra
+        const hallCost = base * mult * (1 + extra.pct / 100);
+        const guests = Math.max(Number(guestsInput.value) || 0, 0);
+        const rows = [ [T['bk.js.base'], rupees(base)] ];
+        if (eventCost > 0) rows.push([T['bk.js.event'] + ' (' + select.options[select.selectedIndex].text + ' +' + Math.round((mult - 1) * 100) + '%)', '+ ' + rupees(eventCost)]);
+        if (dayCost > 0) rows.push([extra.why, '+ ' + rupees(dayCost)]);
+        let extras = 0;
+        boxes.forEach(box => {
+            if (!box.checked) return;
+            const price = Number(box.dataset.price), perGuest = box.dataset.perGuest === 'true';
+            const cost = perGuest ? price * guests : price;
+            extras += cost;
+            rows.push([box.value + (perGuest ? ' (' + rupees(price) + ' \u00d7 ' + guests + ' ' + T['bk.js.pg'] + ')' : ''), '+ ' + rupees(cost)]);
+        });
+        const subtotal = hallCost + extras;
+        const discount = Math.round(subtotal * couponPercent / 100);
+        if (discount > 0) rows.push([T['bk.js.coupon'] + ' (' + couponPercent + '%)', '\u2212 ' + rupees(discount), 'minus']);
+        document.getElementById('billRows').innerHTML = rows.map(r =>
+            '<div class="bill-row ' + (r[2] || '') + '"><span></span><strong></strong></div>').join('');
+        document.querySelectorAll('#billRows .bill-row').forEach((el, i) => {
+            el.children[0].textContent = rows[i][0];
+            el.children[1].textContent = rows[i][1];
+        });
+        document.getElementById('estimate').textContent = Math.round(subtotal - discount).toLocaleString('en-IN');
+    }
+
+    document.getElementById('applyCoupon').addEventListener('click', async () => {
+        const code = couponBox.value.trim();
+        couponPercent = 0;
+        if (!code) { couponMsg.textContent = ''; updateEstimate(); return; }
+        try {
+            const res = await fetch('/coupons/check?code=' + encodeURIComponent(code));
+            const data = await res.json();
+            couponPercent = data.valid ? data.percent : 0;
+            couponMsg.textContent = (data.valid ? '\u2713 ' : '\u2717 ') + data.message;
+        } catch (e) {
+            couponMsg.textContent = T['bk.js.couponfail'];
+        }
+        updateEstimate();
+    });
+    couponBox.addEventListener('input', () => { couponPercent = 0; couponMsg.textContent = ''; updateEstimate(); });
+    dateBox.addEventListener('change', updateEstimate);
+    select.addEventListener('change', updateEstimate);
+    guestsInput.addEventListener('input', updateEstimate);
+    boxes.forEach(box => box.addEventListener('change', updateEstimate));
+    updateEstimate();
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+/* ===== 3D look for the whole website ===== */
+
+/* Big headings: raised, carved-out text */
+.mega-title,
+.hall-banner h1,
+.receipt h1 {
+    text-shadow:
+        0 1px 0 rgba(200, 200, 200, .9),
+        0 2px 0 rgba(170, 170, 170, .9),
+        0 3px 0 rgba(140, 140, 140, .9),
+        0 4px 0 rgba(110, 110, 110, .9),
+        0 10px 18px rgba(0, 0, 0, .55) !important;
+}
+
+/* Cards: lift and tilt toward the mouse */
+.card {
+    transform-style: preserve-3d;
+    transition: transform .18s ease-out, box-shadow .3s ease;
+}
+.card.tilt-on {
+    box-shadow: 0 28px 55px rgba(0, 0, 0, .35) !important;
+}
+/* Shine that follows the mouse */
+.card.tilt-on::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .16), transparent 45%);
+}
+
+/* Buttons: a raised edge that presses in when clicked */
+html body .btn.btn {
+    box-shadow: 0 3px 0 rgba(31, 67, 57, .28), 0 8px 16px rgba(0, 0, 0, .12) !important;
+    transition: transform .12s ease, box-shadow .12s ease;
+}
+html body.video-page .btn.btn,
+html body:has(.mega-hero) .btn.btn {
+    box-shadow: 0 3px 0 rgba(255, 255, 255, .28), 0 8px 18px rgba(0, 0, 0, .35) !important;
+}
+html body .btn.btn:hover { transform: translateY(-2px); }
+html body .btn.btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, .2) !important;
+}
+
+/* Sections swing up in 3D as you scroll (added by three-d.js) */
+.reveal3d {
+    opacity: 0;
+    transform: perspective(900px) rotateX(16deg) translateY(36px);
+    transform-origin: 50% 100%;
+    transition: opacity .7s ease, transform .7s ease;
+}
+.reveal3d.in {
+    opacity: 1;
+    transform: none;
+}
+
+/* Video moves slightly with the mouse (depth effect) */
+.page-video,
+.mega-video {
+    transition: transform .4s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card, .btn, .page-video, .mega-video { transition: none !important; }
+    .reveal3d { opacity: 1; transform: none; }
+}

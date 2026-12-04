@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Payment')}"></head>
+<body>
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5" style="max-width:960px">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <h2>Complete your payment</h2>
+
+    <div class="row g-4">
+
+        <div class="col-md-5">
+            <div class="card rise">
+                <div class="card-body">
+                    <h5 class="mb-3">Booking summary</h5>
+                    <h4 class="mb-1" th:text="${booking.hall.name}">Hall</h4>
+                    <p class="hall-loc" th:text="${booking.hall.location}">Location</p>
+                    <ul class="list-unstyled mb-3">
+                        <li class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Event date</span>
+                            <span th:text="${booking.eventDate}">date</span>
+                        </li>
+                        <li class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Event type</span>
+                            <span th:text="${booking.eventType}">type</span>
+                        </li>
+                        <li class="d-flex justify-content-between py-1" th:if="${!#strings.isEmpty(booking.addOns)}">
+                            <span class="text-muted">Add-ons</span>
+                            <span th:text="${booking.addOns}">extras</span>
+                        </li>
+                        <li class="d-flex justify-content-between py-1" th:if="${booking.discountAmount > 0}">
+                            <span class="text-muted">Coupon <span th:text="${booking.couponCode}">CODE</span></span>
+                            <span th:text="${'- Rs. ' + #numbers.formatDecimal(booking.discountAmount, 1, 'COMMA', 0, 'POINT')}">0</span>
+                        </li>
+                        <li class="d-flex justify-content-between py-1">
+                            <span class="text-muted">Guests</span>
+                            <span th:text="${booking.guests}">0</span>
+                        </li>
+                    </ul>
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                        <span>Total amount</span>
+                        <strong class="fs-4">&#8377;<span th:text="${#numbers.formatDecimal(booking.totalAmount, 1, 'COMMA', 0, 'POINT')}">0</span></strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card rise">
+                <div class="card-body">
+                    <h5 class="mb-3">Choose a payment method</h5>
+
+                    <div class="alert alert-warning small">
+                        This is a demo payment. No real money is charged.
+                    </div>
+
+                    <form th:action="@{/bookings/{id}/pay(id=${booking.id})}" method="post">
+
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+                            <input type="radio" class="btn-check" name="method" id="m-upi" value="UPI" checked>
+                            <label class="btn btn-outline-primary" for="m-upi">UPI</label>
+
+                            <input type="radio" class="btn-check" name="method" id="m-card" value="CARD">
+                            <label class="btn btn-outline-primary" for="m-card">Card</label>
+
+                            <input type="radio" class="btn-check" name="method" id="m-cash" value="CASH">
+                            <label class="btn btn-outline-primary" for="m-cash">Cash at venue</label>
+                        </div>
+
+                        <div id="panel-upi">
+                            <label class="form-label">UPI ID</label>
+                            <input type="text" class="form-control" data-req="1"
+                                   placeholder="yourname@upi"
+                                   pattern="[A-Za-z0-9._]{2,}@[A-Za-z]{2,}"
+                                   title="Enter a valid UPI ID, for example name@upi">
+                        </div>
+
+                        <div id="panel-card" class="d-none">
+                            <div class="mb-3">
+                                <label class="form-label">Card number</label>
+                                <input type="text" class="form-control" data-req="1" inputmode="numeric"
+                                       placeholder="1234 5678 9012 3456"
+                                       pattern="[0-9 ]{16,19}"
+                                       title="Enter the 16 digit card number">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Name on card</label>
+                                <input type="text" class="form-control" data-req="1">
+                            </div>
+                            <div class="row">
+                                <div class="col-6 mb-3">
+                                    <label class="form-label">Expiry (MM/YY)</label>
+                                    <input type="text" class="form-control" data-req="1"
+                                           placeholder="08/29"
+                                           pattern="(0[1-9]|1[0-2])/[0-9]{2}"
+                                           title="Use the format MM/YY">
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <label class="form-label">CVV</label>
+                                    <input type="password" class="form-control" data-req="1"
+                                           inputmode="numeric" maxlength="3"
+                                           pattern="[0-9]{3}"
+                                           title="Enter the 3 digit CVV">
+                                </div>
+                            </div>
+                            <p class="small text-muted">Card details stay in your browser. They are never sent to the server or saved.</p>
+                        </div>
+
+                        <div id="panel-cash" class="d-none">
+                            <div class="alert alert-info mb-0">
+                                Your booking is held. Pay the full amount at the venue on the event day.
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary btn-lg w-100 mt-4" type="submit">
+                            <span id="label-pay">Pay &#8377;<span th:text="${#numbers.formatDecimal(booking.totalAmount, 1, 'COMMA', 0, 'POINT')}">0</span></span>
+                            <span id="label-cash" class="d-none">Confirm booking</span>
+                        </button>
+                        <a class="btn btn-link w-100 mt-2" th:href="@{/my-bookings}">Pay later</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const panels = {
+        UPI: document.getElementById('panel-upi'),
+        CARD: document.getElementById('panel-card'),
+        CASH: document.getElementById('panel-cash')
+    };
+
+    function showPanel() {
+        const method = document.querySelector('input[name="method"]:checked').value;
+        Object.keys(panels).forEach(function (key) {
+            const on = key === method;
+            panels[key].classList.toggle('d-none', !on);
+            panels[key].querySelectorAll('input').forEach(function (input) {
+                input.required = on && input.dataset.req === '1';
+            });
+        });
+        document.getElementById('label-pay').classList.toggle('d-none', method === 'CASH');
+        document.getElementById('label-cash').classList.toggle('d-none', method !== 'CASH');
+    }
+
+    document.querySelectorAll('input[name="method"]').forEach(function (radio) {
+        radio.addEventListener('change', showPanel);
+    });
+    showPanel();
+</script>
+</body>
+</html>

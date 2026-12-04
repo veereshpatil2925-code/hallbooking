@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('QR Check-in')}"></head>
+<body>
+<style>
+    .checkin { max-width: 620px; margin: 0 auto; }
+    .checkin dl { display: grid; grid-template-columns: 130px 1fr; gap: .4rem 1rem; margin: 0; }
+    .checkin dt { font-weight: 500; color: #667a74; }
+    .checkin dd { margin: 0; }
+    .verdict { padding: .9rem 1rem; border-radius: 14px; font-weight: 600; margin-bottom: 1rem; }
+    .verdict.ok { background: #d8f3e6; color: #1f6b4a; }
+    .verdict.bad { background: #fde2e4; color: #8a2433; }
+    .verdict.info { background: #e6eef8; color: #24466e; }
+    @media (max-width: 520px) { .checkin dl { grid-template-columns: 1fr; } }
+</style>
+
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5 checkin">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <h2 class="mb-3">QR Check-in</h2>
+
+    <!-- Type a code by hand -->
+    <form th:action="@{/admin/check-in}" method="get" class="d-flex gap-2 mb-4">
+        <label for="code" class="visually-hidden">Ticket code</label>
+        <input id="code" name="code" class="form-control" placeholder="Enter ticket code" th:value="${code}" required>
+        <button type="submit" class="btn">Find</button>
+    </form>
+    <p class="small text-muted" th:if="${code == null}">
+        Scan the QR code on the customer's receipt with your phone camera, or type the ticket code above.
+    </p>
+
+    <div th:if="${code != null and booking == null}" class="verdict bad">
+        &#10007; No booking found for ticket <span th:text="${code}">CODE</span>
+    </div>
+
+    <div th:if="${booking != null}" class="card p-3">
+        <div th:if="${booking.checkedInAt != null}" class="verdict info">
+            &#10003; Already checked in at
+            <span th:text="${#temporals.format(booking.checkedInAt, 'dd MMM yyyy, hh:mm a')}">time</span>
+        </div>
+        <div th:if="${booking.checkedInAt == null and canCheckIn}" class="verdict ok">&#10003; Valid ticket for today</div>
+        <div th:if="${booking.checkedInAt == null and !approved}" class="verdict bad">
+            &#10007; Booking is <span th:text="${booking.status}">PENDING</span>, not approved
+        </div>
+        <div th:if="${booking.checkedInAt == null and approved and !isToday}" class="verdict bad">
+            &#10007; This booking is for
+            <span th:text="${#temporals.format(booking.eventDate, 'dd MMM yyyy')}">date</span>, not today
+        </div>
+
+        <dl class="mb-3">
+            <dt>Booking</dt><dd th:text="${'#' + booking.id}">#1</dd>
+            <dt>Customer</dt><dd th:text="${booking.user.name}">Name</dd>
+            <dt>Phone</dt><dd th:text="${booking.user.phone}">Phone</dd>
+            <dt>Hall</dt><dd th:text="${booking.hall.name}">Hall</dd>
+            <dt>Event</dt><dd th:text="${booking.eventType + ' · ' + booking.guests + ' guests'}">Event</dd>
+            <th:block th:if="${!#strings.isEmpty(booking.addOns)}">
+                <dt>Add-ons</dt><dd th:text="${booking.addOns}">Extras</dd>
+            </th:block>
+            <dt>Payment</dt><dd th:text="${booking.paymentStatus}">PAID</dd>
+        </dl>
+
+        <form th:if="${canCheckIn}" th:action="@{/admin/check-in/{c}(c=${booking.ticketCode})}" method="post">
+            <button type="submit" class="btn w-100">Mark as arrived</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>
