@@ -778,3 +778,84 @@ html body .btn-primary:hover::after, html body .btn-gold:hover::after, html body
 .pm-silk.on { opacity: 1; transform: none; }
 body:has(.pm-silk.on)::before, body:has(.pm-silk.on)::after { display: none !important; }
 @media print { .pm-silk { display: none !important; } }
+
+/* =========================================================
+   PHONE FIT: every page fits a phone screen (≤ 760px wide)
+   ========================================================= */
+img, video, iframe, canvas, svg { max-width: 100%; }
+html body .container, html body .container-fluid { max-width: 100%; }
+html body p, html body td, html body li, html body h1, html body h2, html body h3, html body h4, html body .card { overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+    /* page edges */
+    html body .container { padding-left: 14px !important; padding-right: 14px !important; }
+    html body h1, html body .display-4, html body .display-5 { font-size: clamp(1.7rem, 8vw, 2.3rem) !important; line-height: 1.15 !important; }
+    html body h2 { font-size: clamp(1.4rem, 6.5vw, 1.9rem) !important; }
+    html body .row { --bs-gutter-x: 1rem; }
+
+    /* menu: not stuck on top of the page, links in one scrollable row */
+    html body .navbar, html body .navbar.bg-dark {
+        position: relative !important; top: 0 !important;
+        width: calc(100% - 16px); margin: 8px auto 0 !important;
+        padding: 12px 12px !important; border-radius: 22px;
+    }
+    html body .navbar.pm-hide { transform: none; }
+    html body .navbar > .container { flex-direction: column; align-items: stretch !important; gap: 6px !important; padding: 0 !important; }
+    html body .navbar-brand { font-size: 1.2rem !important; margin: 0 auto !important; text-align: center; white-space: normal; max-width: 100%; }
+    html body nav.navbar > .container { min-width: 0; width: 100%; }
+    html body nav.navbar .d-flex.flex-wrap {
+        flex-wrap: wrap !important; justify-content: center !important; align-items: center !important;
+        gap: 4px 2px !important; min-width: 0; max-width: 100%;
+    }
+    html body .navbar .btn, html body .navbar .btn-sm { flex: none; white-space: nowrap; padding: 6px 10px !important; font-size: .95rem; }
+    html body .navbar .lang-select { flex: none; width: auto; min-width: 110px; }
+    .pm-toran { height: 30px; margin: -4px 0 10px; }
+
+    /* tables become one card per row */
+    html body .table-responsive { overflow: visible !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+    html body table.table, html body table.table tbody, html body table.table tr, html body table.table td { display: block; width: 100% !important; }
+    html body table.table thead { display: none; }
+    html body table.table tr {
+        background: #fff; border: 1px solid var(--line, #E8DFF0) !important; border-radius: 18px;
+        margin-bottom: 14px; padding: 8px 4px; box-shadow: 0 14px 30px -24px rgba(42, 24, 56, .45);
+    }
+    html body table.table tbody tr:hover { transform: none; }
+    html body table.table td {
+        display: block !important; position: relative; min-height: 40px;
+        border: 0 !important; border-bottom: 1px dashed var(--line, #E8DFF0) !important;
+        padding: 9px 14px 9px calc(36% + 18px) !important; text-align: left !important; background: transparent !important;
+    }
+    html body table.table td:last-child { border-bottom: 0 !important; }
+    html body table.table td::before { content: attr(data-label); position: absolute; left: 14px; top: 10px; width: 36%; font-weight: 600; color: var(--muted, #6B5F7A); font-size: .9rem; }
+    html body table.table td.pm-nolabel { padding-left: 14px !important; }
+    html body table.table td.pm-nolabel::before { display: none; }
+    html body table.table td .d-flex { justify-content: flex-start; }
+
+    /* other wide things scroll inside their own box */
+    html body .compare-table, html body pre { display: block; overflow-x: auto; max-width: 100%; }
+
+    /* forms and buttons */
+    html body .form-control, html body .form-select { font-size: 16px; }
+    html body .btn-lg { padding: 12px 20px !important; font-size: 1rem !important; }
+    html body .card-body { padding: 18px !important; }
+    html body .d-flex.gap-2, html body .d-flex.gap-3 { flex-wrap: wrap; }
+
+    /* decorations that push the page wider */
+    .pm-corner, .pm-bg-mandala { display: none !important; }
+}
+
+/* =========================================================
+   PHONE SPEED: lighter effects on phones so scrolling stays smooth
+   ========================================================= */
+@media (max-width: 760px), (pointer: coarse) {
+    .pm-petals, .pm-petal, .pm-sparkle, .pm-lights, .pm-cur, .pm-ring, .pm-tap { display: none !important; }
+    .pm-toran .st, .pm-toran .sw { animation: none !important; }
+    html body *, html body *::before, html body *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+    html body .card, html body .hall-card, html body .table-responsive, html body table.table tr, html body .navbar, html body .alert {
+        box-shadow: 0 8px 20px -14px rgba(42, 24, 56, .35) !important;
+    }
+    html body .btn { box-shadow: none !important; }
+    .pm-img { clip-path: none !important; }
+    html body .table tbody tr:hover { transform: none !important; }
+    html body .hall-banner h1 span, html body .rec-head h1 span { animation: none !important; background-position: 50% 0 !important; }
+}

@@ -416,3 +416,10 @@ function switchLang(code){const u=new URL(location.href);u.searchParams.set('lan
   const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('inview',e.isIntersecting)));
   document.querySelectorAll('.finale,.band').forEach(el=>io.observe(el));
 })();
+
+/* PHONE SPEED: on touch phones, stop decorations that loop forever once the page has settled */
+(function(){
+  if(!matchMedia('(max-width: 760px), (pointer: coarse)').matches) return;
+  const still=()=>document.getAnimations().forEach(a=>{try{if(a.effect&&a.effect.getTiming().iterations===Infinity)a.pause()}catch(e){}});
+  setTimeout(still,4500); setTimeout(still,9000);
+})();

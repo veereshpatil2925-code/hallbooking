@@ -628,3 +628,32 @@ if (window.pmLite) document.documentElement.classList.add('pm-lite');
             <div class="pm-foot-base">© ${new Date().getFullYear()} ${brand.trim()}</div></footer>`));
     }
 })();
+
+/* PHONE FIT: give every table cell its column name, so phones can show rows as cards */
+(function () {
+    function label() {
+        document.querySelectorAll('table.table').forEach(function (t) {
+            var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+            if (!heads.length) {
+                var first = t.querySelector('tr');
+                if (first && first.querySelector('th')) heads = Array.prototype.map.call(first.children, function (c) { return c.textContent.trim(); });
+            }
+            t.querySelectorAll('tbody tr').forEach(function (tr) {
+                Array.prototype.forEach.call(tr.children, function (td, i) {
+                    var h = heads[i] || '';
+                    if (h) td.setAttribute('data-label', h); else td.classList.add('pm-nolabel');
+                });
+            });
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', label); else label();
+})();
+
+/* PHONE SPEED: on touch phones, stop decorations that loop forever once the page has settled */
+(function () {
+    if (!matchMedia('(max-width: 760px), (pointer: coarse)').matches) return;
+    const still = () => document.getAnimations().forEach(a => {
+        try { if (a.effect && a.effect.getTiming().iterations === Infinity) a.pause(); } catch (e) {}
+    });
+    setTimeout(still, 2500); setTimeout(still, 7000);
+})();

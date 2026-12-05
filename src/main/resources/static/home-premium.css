@@ -654,3 +654,23 @@ html,body{overflow-x:clip!important;max-width:100%}
 .pm-silk.on { opacity: 1; transform: none; }
 body:has(.pm-silk.on)::before, body:has(.pm-silk.on)::after { display: none !important; }
 @media print { .pm-silk { display: none !important; } }
+
+/* PHONE FIT: home page header and sections on phones */
+@media (max-width: 760px){
+  .top{min-width:0;max-width:100%;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding-top:14px!important;padding-bottom:6px!important}
+  .top .brand{text-align:center;font-size:1.3rem!important;line-height:1.2;white-space:nowrap}
+  .top .nav{display:flex!important;flex-wrap:wrap!important;justify-content:center;align-items:center;gap:4px 2px!important;min-width:0;max-width:100%}
+  .top .nav::-webkit-scrollbar{display:none}
+  .top .nav a{flex:none;white-space:nowrap;padding:6px 10px!important;font-size:.95rem}
+  .top .nav select{flex:none;width:auto;font-size:15px}
+  .wrap{padding-left:16px!important;padding-right:16px!important}
+}
+
+/* PHONE SPEED: lighter home page on phones */
+@media (max-width:760px),(pointer:coarse){
+  .petals,.petal,.grain,.sparks{display:none!important}
+  .toran .strand,.toran g{animation:none!important}
+  .band-track{animation-duration:60s!important}
+  .swap b{animation:none!important;background-position:50% 0!important}
+  *,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
