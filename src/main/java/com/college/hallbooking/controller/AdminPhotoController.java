@@ -1,5 +1,7 @@
 package com.college.hallbooking.controller;
 
+import com.college.hallbooking.service.PhotoStorage;
+
 import com.college.hallbooking.config.UploadConfig;
 import com.college.hallbooking.model.Hall;
 import com.college.hallbooking.model.HallPhoto;
@@ -30,10 +32,13 @@ public class AdminPhotoController {
 
     private final HallRepository hallRepository;
     private final HallPhotoRepository photoRepository;
+    private final PhotoStorage storage;
 
-    public AdminPhotoController(HallRepository hallRepository, HallPhotoRepository photoRepository) {
+    public AdminPhotoController(HallRepository hallRepository, HallPhotoRepository photoRepository,
+                                PhotoStorage storage) {
         this.hallRepository = hallRepository;
         this.photoRepository = photoRepository;
+        this.storage = storage;
     }
 
     private boolean isAdmin(HttpSession session) {
@@ -94,12 +99,15 @@ public class AdminPhotoController {
                     skipped++;
                     continue;
                 }
-                String name = UUID.randomUUID().toString().replace("-", "") + "." + ext;
-                Path target = UploadConfig.HALL_PHOTOS.resolve(name);
-                Files.createDirectories(UploadConfig.HALL_PHOTOS);
-                try (InputStream in = file.getInputStream()) {
-                    Files.copy(in, target);
+                // Keep the picture in the database (it survives hosting restarts); big ones are shrunk first
+                byte[] original = file.getBytes();
+                byte[] data = storage.prepare(original, ext, panorama);
+                if (data == null) {
+                    skipped++;
+                    continue;
                 }
+                String name = UUID.randomUUID().toString().replace("-", "") + "." + ext;
+                storage.save(name, data, data != original);
                 HallPhoto photo = new HallPhoto();
                 photo.setHallId(hallId);
                 photo.setFileName(name);
@@ -119,10 +127,10 @@ public class AdminPhotoController {
 
         if (saved > 0) {
             ra.addFlashAttribute("successMessage", saved + (saved == 1 ? " picture" : " pictures") + " uploaded"
-                    + (skipped > 0 ? ". " + skipped + " skipped (not JPG/PNG/WEBP, over 10 MB, or limit reached)" : ""));
+                    + (skipped > 0 ? ". " + skipped + " skipped (not JPG/PNG/WEBP, too big, or limit reached)" : ""));
         } else {
             ra.addFlashAttribute("errorMessage",
-                    "Nothing uploaded. Use JPG, PNG or WEBP under 10 MB (max " + limit + (panorama ? " 360 photos)." : " photos)."));
+                    "Nothing uploaded. Use JPG, PNG or WEBP under 10 MB (WEBP under 5 MB) (max " + limit + (panorama ? " 360 photos)." : " photos)."));
         }
         return back;
     }
@@ -155,6 +163,7 @@ public class AdminPhotoController {
             return "redirect:/admin/halls/" + hallId + "/photos";
         }
         photoRepository.delete(photo);
+        storage.delete(photo.getFileName());
         try {
             Files.deleteIfExists(UploadConfig.HALL_PHOTOS.resolve(photo.getFileName()));
         } catch (IOException ignored) {
