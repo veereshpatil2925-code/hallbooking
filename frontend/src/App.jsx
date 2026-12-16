@@ -16,6 +16,8 @@ import Receipt from './pages/Receipt';
 import Notifications from './pages/Notifications';
 import Profile from './pages/Profile';
 import Intro from './fx/Intro';
+import Cursor from './fx/Cursor';
+import ScrollProgress from './fx/ScrollProgress';
 
 // Pages that need a login send visitors to the login page first,
 // and bring them back afterwards.
@@ -34,6 +36,8 @@ export default function App() {
   return (
     <>
       {pathname === '/' && <Intro />}
+      <ScrollProgress />
+      <Cursor />
       <Navbar />
       <main key={pathname} className="page-in">
         <Routes>

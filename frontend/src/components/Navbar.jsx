@@ -19,7 +19,23 @@ export default function Navbar() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
 
+  const [stuck, setStuck] = useState(false);
+  const [hidden, setHidden] = useState(false);
+
   useEffect(() => { setOpen(false); }, [pathname]);
+
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setStuck(y > 40);
+      setHidden(y > 300 && y > last + 4);
+      if (y < last - 4) setHidden(false);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const onLogout = async () => {
     await logout();
@@ -27,7 +43,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className="nav">
+    <header className={`nav${stuck ? ' stuck' : ''}${hidden && !open ? ' hide' : ''}`}>
       <div className="nav-in">
         <Link to="/" className="brand"><Mark /><span>Function Hall Booking</span></Link>
         <button type="button" className="menu-btn" aria-expanded={open} aria-controls="main-menu" onClick={() => setOpen(!open)}>

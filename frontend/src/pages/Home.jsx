@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, niceDate, rupees, todayIso } from '../api';
 import { useAuth } from '../auth';
-import HallCard from '../components/HallCard';
+import HallList from '../components/HallList';
 import Toran from '../fx/Toran';
 import Petals from '../fx/Petals';
 import RotatingWord from '../fx/RotatingWord';
@@ -128,18 +128,19 @@ export default function Home() {
           <div className="section-head"><h2>Free on {niceDate(date)} for {guests} guests</h2></div>
           {free.length === 0
             ? <div className="card empty"><p>No hall is free for that day and guest count.</p><p className="muted">Try another date, or open a hall and join its waitlist.</p><Link className="btn btn-outline" to="/halls">See all halls</Link></div>
-            : <div className="hall-grid">{free.map((h, i) => <Reveal key={h.id} delay={i * 90}><HallCard hall={{ rating: 0, reviews: 0, ...h, ...halls.find((x) => x.id === h.id) }} date={date} /></Reveal>)}</div>}
+            : <HallList halls={free.map((h) => ({ rating: 0, reviews: 0, ...h, ...halls.find((x) => x.id === h.id) }))} date={date} />}
         </section>
       )}
 
-      <section className="page">
+      <section className="page halls-sec">
         <Reveal className="section-head">
-          <h2>Our <span className="grad">halls</span></h2>
+          <div>
+            <h2>Our <span className="grad">halls</span></h2>
+            <p className="muted">Every hall can be booked for one event a day.</p>
+          </div>
           <Link to="/halls" className="text-link">Search and compare all halls</Link>
         </Reveal>
-        <div className="hall-grid">
-          {halls.map((h, i) => <Reveal key={h.id} delay={(i % 4) * 90}><HallCard hall={h} /></Reveal>)}
-        </div>
+        <HallList halls={halls} />
       </section>
 
       <section className="page">

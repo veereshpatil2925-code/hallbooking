@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
-import HallCard from '../components/HallCard';
-import { Reveal } from '../fx/motion';
+import HallList from '../components/HallList';
 
 export default function Halls() {
   const [halls, setHalls] = useState(null);
@@ -52,9 +51,7 @@ export default function Halls() {
       {error && <p className="msg error" role="alert">{error}</p>}
       {halls && <p className="muted" aria-live="polite">Showing {shown.length} of {halls.length} halls</p>}
       {halls && shown.length === 0 && <p>No hall matches. Try a higher price or fewer guests.</p>}
-      <div className="hall-grid">
-        {shown.map((h, i) => <Reveal key={h.id} delay={(i % 4) * 80}><HallCard hall={h} /></Reveal>)}
-      </div>
+      <HallList halls={shown} />
     </div>
   );
 }
