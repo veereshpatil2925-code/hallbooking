@@ -43,7 +43,7 @@ export default function Pay() {
       )}
       <div className="card">
         <h1>Payment</h1>
-        <p><b>{b.hall}</b> · {niceDate(b.eventDate)} · {b.eventType}</p>
+        <p><b>{b.hall}</b>, {niceDate(b.eventDate)}, {b.eventType}</p>
         <p className="big-amount">{rupees(b.total)}</p>
         {done ? (
           <>

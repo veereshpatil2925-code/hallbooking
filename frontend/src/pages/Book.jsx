@@ -66,9 +66,9 @@ export default function Book() {
 
   return (
     <div className="page">
-      <p><Link to={`/halls/${id}${date ? `?date=${date}` : ''}`}>← Back to {hall.name}</Link></p>
+      <p className="crumb"><Link to="/halls">Halls</Link> / <Link to={`/halls/${id}${date ? `?date=${date}` : ''}`}>{hall.name}</Link> / Book</p>
       <h1>Book {hall.name}</h1>
-      <p className="muted">{hall.location} · up to {hall.capacity} guests · {rupees(hall.pricePerDay)} per day</p>
+      <p className="muted">{hall.location}. Up to {hall.capacity} guests, {rupees(hall.pricePerDay)} per day.</p>
 
       <form className="two-col" onSubmit={submit}>
         <div className="card form">
@@ -108,7 +108,7 @@ export default function Book() {
           {quoteError && <p className="msg error">{quoteError}</p>}
           {quote && (
             <>
-              <p className="muted small">{niceDate(date)} · {eventType} · {guests} guests</p>
+              <p className="muted small">{niceDate(date)}, {eventType}, {guests} guests</p>
               <table className="bill-table">
                 <tbody>
                   {quote.lines.map((l) => (

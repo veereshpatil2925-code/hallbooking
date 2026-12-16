@@ -30,8 +30,15 @@ public class HallController {
         this.photoRepository = photoRepository;
     }
 
+    // The main website is now the React app (src/main/resources/static/app)
     @GetMapping("/")
-    public String home(Model model) {
+    public String home() {
+        return "redirect:/app/index.html";
+    }
+
+    // The old Thymeleaf home page is still available here
+    @GetMapping("/classic")
+    public String classicHome(Model model) {
         model.addAttribute("halls", hallRepository.findAll());
         return "index";
     }

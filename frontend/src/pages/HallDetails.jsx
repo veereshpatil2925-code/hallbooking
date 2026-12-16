@@ -5,6 +5,7 @@ import { useAuth } from '../auth';
 import Calendar from '../components/Calendar';
 import Stars from '../components/Stars';
 import HallCard from '../components/HallCard';
+import HallImage from '../components/HallImage';
 
 export default function HallDetails() {
   const { id } = useParams();
@@ -71,13 +72,11 @@ export default function HallDetails() {
 
   return (
     <div className="page">
-      <p><Link to="/halls">← All halls</Link></p>
+      <p className="crumb"><Link to="/halls">Halls</Link> / {hall.name}</p>
       <div className="details">
         <div>
           <div className="gallery">
-            {pictures.length
-              ? <img src={pictures[photo]} alt={`${hall.name}, photo ${photo + 1}`} />
-              : <div className="hall-img-empty big" aria-hidden="true">🏛️</div>}
+            <HallImage src={pictures[photo]} name={hall.name} />
           </div>
           {pictures.length > 1 && (
             <div className="thumbs">
