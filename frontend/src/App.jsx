@@ -15,6 +15,7 @@ import MyBookings from './pages/MyBookings';
 import Receipt from './pages/Receipt';
 import Notifications from './pages/Notifications';
 import Profile from './pages/Profile';
+import Intro from './fx/Intro';
 
 // Pages that need a login send visitors to the login page first,
 // and bring them back afterwards.
@@ -32,8 +33,9 @@ export default function App() {
 
   return (
     <>
+      {pathname === '/' && <Intro />}
       <Navbar />
-      <main>
+      <main key={pathname} className="page-in">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/halls" element={<Halls />} />

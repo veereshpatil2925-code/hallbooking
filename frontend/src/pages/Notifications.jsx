@@ -17,7 +17,7 @@ export default function Notifications() {
 
   return (
     <div className="page narrow">
-      <h1>Notifications</h1>
+      <h1><span className="grad">Notifications</span></h1>
       {list.length === 0 && <div className="card empty"><p>No notifications yet.</p></div>}
       <ul className="notes">
         {list.map((n) => (

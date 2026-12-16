@@ -33,7 +33,7 @@ export default function Profile() {
 
   return (
     <div className="page narrow">
-      <h1>My profile</h1>
+      <h1>My <span className="grad">profile</span></h1>
       <form className="card form" onSubmit={saveProfile}>
         <h2>Your details</h2>
         <label>Email<input value={user.email} disabled /></label>

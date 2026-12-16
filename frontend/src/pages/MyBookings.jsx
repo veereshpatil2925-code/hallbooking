@@ -41,7 +41,7 @@ export default function MyBookings() {
   const { bookings } = data;
   return (
     <div className="page">
-      <h1>My bookings</h1>
+      <h1>My <span className="grad">bookings</span></h1>
       {message && <p className="msg info" aria-live="polite">{message}</p>}
       {bookings.length === 0 && (
         <div className="card empty">
