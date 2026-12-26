@@ -19,8 +19,9 @@
     </p>
     <p th:if="${#lists.isEmpty(reviews)}" class="text-muted">No reviews yet. Be the first!</p>
 
-    <!-- Write a review (logged-in users only) -->
-    <div class="card p-3 mb-4" th:if="${currentUser != null}">
+    <!-- Write a review (only customers who had an event here, once) -->
+    <p class="text-muted" th:if="${currentUser != null and reviewBlock != null}" th:text="${reviewBlock}">Why not</p>
+    <div class="card p-3 mb-4" th:if="${currentUser != null and reviewBlock == null}">
         <form th:action="@{/reviews/{id}(id=${hall.id})}" method="post">
             <label class="form-label" for="rating">Your rating</label>
             <select id="rating" name="rating" class="form-select mb-2" required>

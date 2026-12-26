@@ -13,6 +13,7 @@ import com.college.hallbooking.repository.UserRepository;
 import com.college.hallbooking.repository.WaitlistRepository;
 import com.college.hallbooking.repository.HallRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -43,6 +44,22 @@ public class BookingService {
             new AddOn("DJ & sound", 8000, false),
             new AddOn("Photography", 12000, false)
     );
+
+    // The event types a customer can choose. Anything else is refused, because the price depends on it.
+    public static final List<String> EVENT_TYPES = List.of(
+            "Wedding", "Reception", "Engagement", "Birthday", "Naming ceremony", "Corporate", "Other");
+
+    // Booking limits: at most 2 years ahead, and at most 5 requests waiting for the admin per customer.
+    // Without them one person could block every hall on every day.
+    public static final int MAX_DAYS_AHEAD = 730;
+    public static final int MAX_WAITING_REQUESTS = 5;
+
+    // The typed coupon code does not exist (the controllers count these, to stop people guessing codes)
+    public static class UnknownCouponException extends IllegalArgumentException {
+        public UnknownCouponException() {
+            super("This coupon code does not exist");
+        }
+    }
 
     private final NotificationService notificationService;
     private final WaitlistRepository waitlistRepository;
@@ -145,7 +162,7 @@ public class BookingService {
             throw new IllegalArgumentException("Enter a coupon code");
         }
         Coupon coupon = couponRepository.findByCodeIgnoreCase(code.trim())
-                .orElseThrow(() -> new IllegalArgumentException("This coupon code does not exist"));
+                .orElseThrow(UnknownCouponException::new);
         validateCoupon(coupon);
         return coupon;
     }
@@ -210,10 +227,32 @@ public class BookingService {
         return sum;
     }
 
+    // The event type must be one from the list, written exactly like that
+    public void checkEventType(String eventType) {
+        if (eventType == null || !EVENT_TYPES.contains(eventType)) {
+            throw new IllegalArgumentException("Choose an event type from the list");
+        }
+    }
+
+    private void checkNotTooFar(LocalDate date) {
+        if (date.isAfter(LocalDate.now().plusDays(MAX_DAYS_AHEAD))) {
+            throw new IllegalArgumentException("Bookings are open for the next " + MAX_DAYS_AHEAD / 365 + " years only");
+        }
+    }
+
     // All in one transaction. The hall row is locked first, so two people booking the
     // same hall at the same moment are handled one after the other (no double booking).
-    @Transactional
+    // READ_COMMITTED is needed for the online database: TiDB normally shows a transaction the data
+    // from the moment it STARTED, so the second person would not see the first person's booking.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Booking createBooking(User user, Hall hall, Booking booking) {
+        checkEventType(booking.getEventType());
+        checkNotTooFar(booking.getEventDate());
+        userRepository.lockById(user.getId());
+        if (bookingRepository.countByUserIdAndStatus(user.getId(), "PENDING") >= MAX_WAITING_REQUESTS) {
+            throw new IllegalStateException("You already have " + MAX_WAITING_REQUESTS
+                    + " requests waiting for approval. Please wait until one is approved, or cancel one.");
+        }
         hall = hallRepository.lockById(hall.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Hall not found"));
         if (booking.getGuests() > hall.getCapacity()) {
@@ -243,7 +282,7 @@ public class BookingService {
         BigDecimal discount = BigDecimal.ZERO;
         if (booking.getCouponCode() != null) {
             coupon = couponRepository.lockByCode(booking.getCouponCode().trim())
-                    .orElseThrow(() -> new IllegalArgumentException("This coupon code does not exist"));
+                    .orElseThrow(UnknownCouponException::new);
             validateCoupon(coupon);
             discount = subtotal.multiply(BigDecimal.valueOf(coupon.getPercentOff()))
                     .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
@@ -297,8 +336,9 @@ public class BookingService {
     }
 
     // Simulated payment: no real money moves
+    @Transactional
     public void pay(Long bookingId, Long userId, String method) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.lockById(bookingId)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
         if (!booking.getUser().getId().equals(userId)) {
             throw new IllegalStateException("You can only pay for your own bookings");
@@ -333,30 +373,42 @@ public class BookingService {
 
     public record RefundInfo(int percent, BigDecimal amount, String reason) {}
 
+    // The policy above for a number of days before the event
+    private static int percentForDays(long days) {
+        return days >= FULL_REFUND_DAYS ? 100 : (days >= HALF_REFUND_DAYS ? 50 : 0);
+    }
+
     public RefundInfo refundFor(Booking b) {
         if (!"PAID".equals(b.getPaymentStatus())) {
             return new RefundInfo(0, BigDecimal.ZERO, "Nothing was paid online, so there is nothing to refund.");
         }
-        if ("PENDING".equals(b.getStatus())) {
+        // Waiting again because an approved booking was moved? Then the normal policy counts (refundCap is set).
+        if ("PENDING".equals(b.getStatus()) && b.getRefundCap() == null) {
             return new RefundInfo(100, b.getTotalAmount(), "Not approved yet, so you get a full refund.");
         }
         long days = ChronoUnit.DAYS.between(LocalDate.now(), b.getEventDate());
-        int percent = days >= FULL_REFUND_DAYS ? 100 : (days >= HALF_REFUND_DAYS ? 50 : 0);
+        int percent = percentForDays(days);
+        String reason = days + " days before the event: " + percent + "% refund.";
+        if (b.getRefundCap() != null && b.getRefundCap() < percent) {
+            percent = b.getRefundCap();
+            reason = "The date was moved when the refund was " + percent + "%, so " + percent + "% comes back.";
+        }
         BigDecimal amount = b.getTotalAmount().multiply(BigDecimal.valueOf(percent))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-        return new RefundInfo(percent, amount, days + " days before the event: " + percent + "% refund.");
+        return new RefundInfo(percent, amount, reason);
     }
 
-    // Can this booking still be cancelled? (waiting or approved, and the day has not passed)
+    // Can this booking still be cancelled? (waiting or approved, the day has not passed, and nobody has arrived yet)
     public boolean canCancel(Booking b) {
         return ("PENDING".equals(b.getStatus()) || "APPROVED".equals(b.getStatus()))
+                && b.getCheckedInAt() == null
                 && !b.getEventDate().isBefore(LocalDate.now());
     }
 
     // A user cancels their own booking; the refund follows the policy above
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public RefundInfo cancelBooking(Long bookingId, Long userId) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.lockById(bookingId)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
         if (!booking.getUser().getId().equals(userId)) {
             throw new IllegalStateException("You can only cancel your own bookings");
@@ -405,9 +457,9 @@ public class BookingService {
         return null;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)     // see createBooking
     public Booking reschedule(Long bookingId, Long userId, LocalDate newDate) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.lockById(bookingId)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
         if (!booking.getUser().getId().equals(userId)) {
             throw new IllegalStateException("You can only change your own bookings");
@@ -422,6 +474,7 @@ public class BookingService {
         if (newDate.equals(booking.getEventDate())) {
             throw new IllegalArgumentException("Choose a different date");
         }
+        checkNotTooFar(newDate);
         // Lock the hall so nobody else can take the new date at the same moment
         Hall hall = hallRepository.lockById(booking.getHall().getId())
                 .orElseThrow(() -> new IllegalArgumentException("Hall not found"));
@@ -438,6 +491,10 @@ public class BookingService {
         oldDay.setEventDate(booking.getEventDate());
 
         boolean wasApproved = "APPROVED".equals(booking.getStatus());
+        if (wasApproved) {
+            // Remember today's refund %, so moving the date and then cancelling cannot give more money back
+            booking.setRefundCap(percentForDays(ChronoUnit.DAYS.between(LocalDate.now(), booking.getEventDate())));
+        }
         booking.setOriginalDate(booking.getEventDate());
         booking.setEventDate(newDate);
         booking.setRescheduleCount(booking.getRescheduleCount() + 1);
@@ -508,7 +565,7 @@ public class BookingService {
     }
 
     // Approved bookings left unpaid for AUTO_CANCEL_DAYS are cancelled. Returns how many.
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public int cancelUnpaidBookings() {
         LocalDateTime limit = LocalDateTime.now().minusDays(AUTO_CANCEL_DAYS);
         int count = 0;
@@ -531,13 +588,19 @@ public class BookingService {
         return count;
     }
 
-    // Admin: approve or reject a booking
+    // Admin: approve or reject a booking that is waiting. A cancelled or rejected booking stays that way,
+    // because its date may already belong to somebody else.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void updateStatus(Long bookingId, String status) {
         if (!status.equals("APPROVED") && !status.equals("REJECTED")) {
             throw new IllegalArgumentException("Invalid status");
         }
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.lockById(bookingId)
                 .orElseThrow(() -> new IllegalArgumentException("Booking not found"));
+        if (!"PENDING".equals(booking.getStatus())) {
+            throw new IllegalStateException("This booking is already " + booking.getStatus().toLowerCase()
+                    + ". Only waiting bookings can be approved or rejected.");
+        }
         if (status.equals("APPROVED") && booking.getEventDate().isBefore(LocalDate.now())) {
             throw new IllegalStateException("This event date has already passed, so it cannot be approved. Please reject it.");
         }

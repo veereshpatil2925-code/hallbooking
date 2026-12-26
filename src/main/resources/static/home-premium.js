@@ -140,7 +140,7 @@ const finePointer = matchMedia('(hover:hover) and (pointer:fine)').matches;
   for(let i=0;i<8;i++){const p=document.createElementNS(ns,'path');p.setAttribute('transform',`rotate(${i*45})`);p.setAttribute('d','M0 -9 Q9 -22 0 -34 Q-9 -22 0 -9z');sf.appendChild(p);}
   // card name rises word by word
   const nm=document.getElementById('introName');
-  nm.innerHTML=nm.textContent.trim().split(/\s+/).map((w,i)=>`<span class="w"><span style="animation-delay:${.15+i*.08}s">${w}</span></span>`).join(' ');
+  nm.innerHTML=nm.textContent.trim().split(/\s+/).map((w,i)=>`<span class="w"><span style="animation-delay:${.15+i*.08}s">${w.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span></span>`).join(' ');
   // gold dust rising behind
   const dust=document.getElementById('i3Dust');
   for(let k=0;k<26;k++){const d=document.createElement('i');d.style.left=Math.random()*100+'%';d.style.setProperty('--dx',(Math.random()*120-60)+'px');
@@ -276,7 +276,8 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>{
   const peek=document.getElementById('peek'); let x=0,y=0,px=0,py=0,on=false;
   document.querySelectorAll('.hall').forEach(h=>{
     h.addEventListener('pointerenter',()=>{
-      peek.innerHTML=h.querySelector('.thumb').innerHTML+`<span class="peek-label">${h.querySelector('h3').textContent}</span>`;
+      peek.innerHTML=h.querySelector('.thumb').innerHTML+`<span class="peek-label"></span>`;
+      peek.lastElementChild.textContent=h.querySelector('h3').textContent;
       peek.classList.add('on'); on=true;
     });
     h.addEventListener('pointerleave',()=>{peek.classList.remove('on'); on=false});

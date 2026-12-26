@@ -6,9 +6,11 @@ import com.college.hallbooking.model.Hall;
 import com.college.hallbooking.model.User;
 import com.college.hallbooking.repository.HallRepository;
 import com.college.hallbooking.service.BookingService;
+import com.college.hallbooking.service.LoginAttemptService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -33,10 +35,12 @@ public class ApiController {
 
     private final HallRepository hallRepository;
     private final BookingService bookingService;
+    private final LoginAttemptService attempts;
 
-    public ApiController(HallRepository hallRepository, BookingService bookingService) {
+    public ApiController(HallRepository hallRepository, BookingService bookingService, LoginAttemptService attempts) {
         this.hallRepository = hallRepository;
         this.bookingService = bookingService;
+        this.attempts = attempts;
     }
 
     // ---------- What the API sends back ----------
@@ -129,13 +133,19 @@ public class ApiController {
                                         @RequestParam(value = "guests", defaultValue = "1") int guests,
                                         @Parameter(description = "For example: Decoration,Catering")
                                         @RequestParam(value = "addOns", required = false) List<String> addOns,
-                                        @RequestParam(value = "coupon", required = false) String coupon) {
+                                        @RequestParam(value = "coupon", required = false) String coupon,
+                                        HttpServletRequest request) {
         Hall hall = hallRepository.findById(hallId).orElse(null);
         if (hall == null) {
             return error(HttpStatus.NOT_FOUND, "Hall not found");
         }
         if (guests < 1 || guests > hall.getCapacity()) {
             return error(HttpStatus.BAD_REQUEST, "Guests must be between 1 and " + hall.getCapacity());
+        }
+        try {
+            bookingService.checkEventType(eventType);
+        } catch (IllegalArgumentException e) {
+            return error(HttpStatus.BAD_REQUEST, e.getMessage());
         }
         List<Line> lines = new ArrayList<>();
         lines.add(new Line("Hall price (1 day)", hall.getPricePerDay()));
@@ -155,12 +165,20 @@ public class ApiController {
         BigDecimal subtotal = hallPrice.add(bookingService.calculateAddOns(chosen, guests));
         BigDecimal discount = BigDecimal.ZERO;
         String couponMessage = null;
-        if (coupon != null && !coupon.isBlank()) {
+        String device = request.getRemoteAddr();
+        if (coupon != null && !coupon.isBlank()
+                && attempts.minutesBlocked("coupon", device, LoginAttemptService.MAX_COUPON_TRIES) > 0) {
+            couponMessage = "Too many wrong codes. Please try again later.";
+        } else if (coupon != null && !coupon.isBlank()) {
             try {
                 Coupon c = bookingService.checkCoupon(coupon);
                 discount = subtotal.multiply(BigDecimal.valueOf(c.getPercentOff())).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
                 couponMessage = c.getPercentOff() + "% off applied";
             } catch (IllegalArgumentException e) {
+                // While somebody is still typing, the first letters are not counted (codes have 3 or more)
+                if (e instanceof BookingService.UnknownCouponException && coupon.trim().length() >= 3) {
+                    attempts.count("coupon", device);
+                }
                 couponMessage = e.getMessage();
             }
         }

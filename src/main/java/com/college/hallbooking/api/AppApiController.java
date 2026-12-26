@@ -4,7 +4,6 @@ import com.college.hallbooking.model.Booking;
 import com.college.hallbooking.model.Hall;
 import com.college.hallbooking.model.HallPhoto;
 import com.college.hallbooking.model.Notification;
-import com.college.hallbooking.model.Review;
 import com.college.hallbooking.model.User;
 import com.college.hallbooking.model.Waitlist;
 import com.college.hallbooking.repository.HallPhotoRepository;
@@ -14,6 +13,8 @@ import com.college.hallbooking.repository.ReviewRepository;
 import com.college.hallbooking.repository.WaitlistRepository;
 import com.college.hallbooking.service.BookingService;
 import com.college.hallbooking.service.LoginAttemptService;
+import com.college.hallbooking.service.PasswordRules;
+import com.college.hallbooking.service.ReviewService;
 import com.college.hallbooking.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -59,6 +60,7 @@ public class AppApiController {
     private final UserService userService;
     private final LoginAttemptService attempts;
     private final BookingService bookingService;
+    private final ReviewService reviewService;
     private final HallRepository hallRepository;
     private final HallPhotoRepository photoRepository;
     private final ReviewRepository reviewRepository;
@@ -66,12 +68,13 @@ public class AppApiController {
     private final NotificationRepository notificationRepository;
 
     public AppApiController(UserService userService, LoginAttemptService attempts, BookingService bookingService,
-                            HallRepository hallRepository, HallPhotoRepository photoRepository,
+                            ReviewService reviewService, HallRepository hallRepository, HallPhotoRepository photoRepository,
                             ReviewRepository reviewRepository, WaitlistRepository waitlistRepository,
                             NotificationRepository notificationRepository) {
         this.userService = userService;
         this.attempts = attempts;
         this.bookingService = bookingService;
+        this.reviewService = reviewService;
         this.hallRepository = hallRepository;
         this.photoRepository = photoRepository;
         this.reviewRepository = reviewRepository;
@@ -168,9 +171,10 @@ public class AppApiController {
     // ================= Login =================
     @Operation(summary = "Who is logged in (null if nobody). Also gives the browser its CSRF cookie.")
     @GetMapping("/auth/me")
-    public Map<String, Object> me(HttpSession session, CsrfToken csrf) {
+    public Map<String, Object> me(HttpServletRequest request, CsrfToken csrf) {
         csrf.getToken(); // makes sure the XSRF-TOKEN cookie is sent
-        User user = currentUser(session);
+        HttpSession session = request.getSession(false);     // false = do not make a session for every visitor
+        User user = session == null ? null : currentUser(session);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("user", user == null ? null : userDto(user));
         return body;
@@ -179,7 +183,7 @@ public class AppApiController {
     @Operation(summary = "Log in")
     @PostMapping("/auth/login")
     public ResponseEntity<Object> login(@RequestBody LoginRequest body, HttpServletRequest request,
-                                        HttpServletResponse response, HttpSession session) {
+                                        HttpServletResponse response) {
         if (body == null || body.email() == null || body.password() == null) {
             return error(HttpStatus.BAD_REQUEST, "Enter your email and password");
         }
@@ -190,19 +194,19 @@ public class AppApiController {
             return error(HttpStatus.TOO_MANY_REQUESTS,
                     "Too many wrong attempts. Please try again in " + wait + (wait == 1 ? " minute." : " minutes."));
         }
+        attempts.failed("login", account, device);      // counted first, taken back if the password is right
         Optional<User> user = userService.login(body.email(), body.password());
         if (user.isEmpty()) {
-            attempts.failed("login", account, device);
             return error(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
-        attempts.succeeded("login", account);
+        attempts.succeeded("login", account, device);
         signIn(user.get(), request, response, request.getSession());
         return ResponseEntity.ok(userDto(user.get()));
     }
 
     @Operation(summary = "Create an account")
     @PostMapping("/auth/register")
-    public ResponseEntity<Object> register(@RequestBody RegisterRequest body) {
+    public ResponseEntity<Object> register(@RequestBody RegisterRequest body, HttpServletRequest request) {
         if (body == null) {
             return error(HttpStatus.BAD_REQUEST, "Fill in all the fields");
         }
@@ -211,9 +215,16 @@ public class AppApiController {
         String phone = body.phone() == null ? "" : body.phone().replaceAll("\\D", "");
         String password = body.password() == null ? "" : body.password();
         if (name.isEmpty() || name.length() > 80) return error(HttpStatus.BAD_REQUEST, "Name is required");
-        if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) return error(HttpStatus.BAD_REQUEST, "Enter a valid email");
+        if (email.length() > 120 || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) return error(HttpStatus.BAD_REQUEST, "Enter a valid email");
         if (!phone.matches("\\d{10}")) return error(HttpStatus.BAD_REQUEST, "Phone must be 10 digits");
-        if (password.length() < 6) return error(HttpStatus.BAD_REQUEST, "Password must be at least 6 characters");
+        String problem = PasswordRules.problem(password, email);
+        if (problem != null) return error(HttpStatus.BAD_REQUEST, problem);
+        // One device cannot make hundreds of accounts
+        String device = request.getRemoteAddr();
+        if (attempts.minutesBlocked("register", device, LoginAttemptService.MAX_NEW_ACCOUNTS) > 0) {
+            return error(HttpStatus.TOO_MANY_REQUESTS, "Too many new accounts from this device. Please try again later.");
+        }
+        attempts.count("register", device);
         User user = new User();
         user.setName(name);
         user.setEmail(email);
@@ -276,16 +287,11 @@ public class AppApiController {
         User user = currentUser(session);
         if (user == null) return loginNeeded();
         if (!hallRepository.existsById(id)) return error(HttpStatus.NOT_FOUND, "Hall not found");
-        String text = body == null || body.comment() == null ? "" : body.comment().trim();
-        if (body == null || body.rating() < 1 || body.rating() > 5 || text.isEmpty() || text.length() > 500) {
-            return error(HttpStatus.BAD_REQUEST, "Choose 1 to 5 stars and write a short comment.");
+        try {
+            reviewService.add(user, id, body == null ? 0 : body.rating(), body == null ? null : body.comment());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return error(HttpStatus.BAD_REQUEST, e.getMessage());
         }
-        Review review = new Review();
-        review.setHallId(id);
-        review.setUserName(user.getName());
-        review.setRating(body.rating());
-        review.setComment(text);
-        reviewRepository.save(review);
         return ResponseEntity.status(HttpStatus.CREATED).body(new Message("Thank you for your review!"));
     }
 
@@ -315,7 +321,7 @@ public class AppApiController {
     // ================= Bookings (logged in) =================
     @Operation(summary = "Request a booking")
     @PostMapping("/bookings")
-    public ResponseEntity<Object> book(@RequestBody BookRequest body, HttpSession session) {
+    public ResponseEntity<Object> book(@RequestBody BookRequest body, HttpSession session, HttpServletRequest request) {
         User user = currentUser(session);
         if (user == null) return loginNeeded();
         if (body == null || body.hallId() == null || body.eventDate() == null || body.eventType() == null) {
@@ -334,10 +340,18 @@ public class AppApiController {
         booking.setAddOns(extras.isEmpty() ? null : String.join(", ", extras));
         String coupon = body.couponCode();
         booking.setCouponCode(coupon == null || coupon.isBlank() ? null : coupon.trim().toUpperCase());
+        String device = request.getRemoteAddr();
+        if (booking.getCouponCode() != null
+                && attempts.minutesBlocked("coupon", device, LoginAttemptService.MAX_COUPON_TRIES) > 0) {
+            return error(HttpStatus.TOO_MANY_REQUESTS, "Too many wrong codes. Please book without a coupon or try again later.");
+        }
         try {
             Booking saved = bookingService.createBooking(user, hall, booking);
             return ResponseEntity.status(HttpStatus.CREATED).body(info(saved));
         } catch (IllegalArgumentException | IllegalStateException e) {
+            if (e instanceof BookingService.UnknownCouponException) {
+                attempts.count("coupon", device);
+            }
             return error(HttpStatus.BAD_REQUEST, e.getMessage());
         }
     }
@@ -439,16 +453,23 @@ public class AppApiController {
 
     @Operation(summary = "Change your password")
     @PostMapping("/my/password")
-    public ResponseEntity<Object> changePassword(@RequestBody PasswordRequest body, HttpSession session) {
+    public ResponseEntity<Object> changePassword(@RequestBody PasswordRequest body, HttpSession session,
+                                                 HttpServletRequest request) {
         User user = currentUser(session);
         if (user == null) return loginNeeded();
-        if (body == null || body.password() == null || body.password().length() < 6) {
-            return error(HttpStatus.BAD_REQUEST, "New password must be at least 6 characters");
-        }
+        String problem = PasswordRules.problem(body == null ? null : body.password(), user.getEmail());
+        if (problem != null) return error(HttpStatus.BAD_REQUEST, problem);
         if (!body.password().equals(body.confirm())) return error(HttpStatus.BAD_REQUEST, "The two new passwords do not match");
-        if (!userService.changePassword(user.getId(), body.current() == null ? "" : body.current(), body.password())) {
-            return error(HttpStatus.BAD_REQUEST, "Your current password is wrong");
+        // Guessing the current password here counts like guessing it on the login page
+        String device = request.getRemoteAddr();
+        if (attempts.minutesBlocked("login", user.getEmail(), device) > 0) {
+            return error(HttpStatus.TOO_MANY_REQUESTS, "Too many wrong attempts. Please try again in 15 minutes.");
         }
-        return ResponseEntity.ok(new Message("Password changed"));
+        attempts.failed("login", user.getEmail(), device);
+        Optional<User> changed = userService.changePassword(user.getId(), body.current() == null ? "" : body.current(), body.password());
+        if (changed.isEmpty()) return error(HttpStatus.BAD_REQUEST, "Your current password is wrong");
+        attempts.succeeded("login", user.getEmail(), device);
+        session.setAttribute("user", changed.get());     // this device stays logged in, all others are logged out
+        return ResponseEntity.ok(new Message("Password changed. Other devices have been logged out."));
     }
 }

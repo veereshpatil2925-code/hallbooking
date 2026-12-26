@@ -2,6 +2,8 @@ package com.college.hallbooking.repository;
 
 import com.college.hallbooking.model.Booking;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,6 +29,23 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     // Scheduled jobs: approved bookings with events in a date range (for reminders)
     List<Booking> findByStatusAndEventDateBetween(String status, LocalDate from, LocalDate to);
 
-    // Scheduled jobs: approved but unpaid bookings approved before a time
-    List<Booking> findByStatusAndPaymentStatusAndApprovedAtBefore(String status, String paymentStatus, LocalDateTime before);
+    // Scheduled jobs: approved but unpaid bookings approved before a time.
+    // The rows are locked, so a customer who pays at this very moment is not cancelled by mistake.
+    @Query(value = "SELECT * FROM bookings WHERE status = :status AND payment_status = :paymentStatus"
+            + " AND approved_at < :before FOR UPDATE", nativeQuery = true)
+    List<Booking> findByStatusAndPaymentStatusAndApprovedAtBefore(@Param("status") String status,
+                                                                  @Param("paymentStatus") String paymentStatus,
+                                                                  @Param("before") LocalDateTime before);
+
+    // Reads one booking and locks its row until the change is saved, so paying, cancelling, moving
+    // and approving the same booking happen one after the other.
+    // Written as plain SQL so it works on both MySQL (laptop) and TiDB (online).
+    @Query(value = "SELECT * FROM bookings WHERE id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Booking> lockById(@Param("id") Long id);
+
+    // How many requests of this customer are still waiting for the admin?
+    long countByUserIdAndStatus(Long userId, String status);
+
+    // Reviews: did this customer have an approved event in this hall, today or earlier?
+    boolean existsByUserIdAndHallIdAndStatusAndEventDateLessThanEqual(Long userId, Long hallId, String status, LocalDate day);
 }

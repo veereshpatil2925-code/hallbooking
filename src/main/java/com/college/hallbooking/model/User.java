@@ -2,8 +2,10 @@ package com.college.hallbooking.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
+@DynamicUpdate   // save only the columns that changed
 @Table(name = "users")
 public class User {
 
@@ -12,15 +14,17 @@ public class User {
     private Long id;
 
     @NotBlank(message = "Name is required")
+    @Size(max = 80, message = "Name can have at most 80 letters")
     private String name;
 
     @NotBlank(message = "Email is required")
     @Email(message = "Enter a valid email")
+    @Size(max = 120, message = "Email can have at most 120 letters")
     @Column(unique = true)
     private String email;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 6, message = "Password must be at least 6 characters")
+    @Size(min = 8, message = "Password must be at least 8 characters")
     private String password;
 
     @NotBlank(message = "Phone number is required")

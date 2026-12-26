@@ -235,7 +235,7 @@
     document.addEventListener('submit', e => {
         if (e.defaultPrevented) return;
         const form = e.target;
-        if ((form.method || 'get').toLowerCase() !== 'post') return;
+        if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
         const btn = e.submitter || form.querySelector('button[type=submit], button:not([type])');
         if (btn && btn.classList.contains('btn')) setTimeout(() => btn.classList.add('pm-busy'), 0);
     });
@@ -510,7 +510,7 @@ if (window.pmLite) document.documentElement.classList.add('pm-lite');
         const pill = document.createElement('span');
         pill.className = 'pm-pill';
         group.prepend(pill);
-        group.querySelectorAll('a.btn').forEach(a => a.addEventListener('pointerenter', () => {
+        group.querySelectorAll('a.btn, button.btn').forEach(a => a.addEventListener('pointerenter', () => {
             const g = group.getBoundingClientRect(), r = a.getBoundingClientRect();
             pill.style.width = r.width + 'px';
             pill.style.top = (r.top - g.top + (r.height - 38) / 2) + 'px';
@@ -566,6 +566,8 @@ if (window.pmLite) document.documentElement.classList.add('pm-lite');
     const ns = 'http://www.w3.org/2000/svg';
     const make = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
     const T = (k, en) => (window.PM_T && window.PM_T[k]) || en;
+    // Turns < > & " into plain text, so a name like <img ...> is shown as words and never runs as code
+    const safe = (s) => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
     /* marigold flower drawn with petals */
     const flower = () => {
@@ -609,7 +611,7 @@ if (window.pmLite) document.documentElement.classList.add('pm-lite');
         const lang = document.documentElement.lang || 'en';
         const brand = (document.querySelector('.navbar-brand') || {}).textContent || 'Function Hall Booking';
         const links = [...document.querySelectorAll('.navbar a.btn')].filter(a => !a.getAttribute('aria-label'))
-            .map(a => `<a href="${a.getAttribute('href')}">${a.textContent.trim()}</a>`).join('');
+            .map(a => `<a href="${safe(a.getAttribute('href'))}">${safe(a.textContent.trim())}</a>`).join('');
         let toran = '<svg class="pm-foot-toran" viewBox="0 0 1200 34" preserveAspectRatio="none" aria-hidden="true">';
         for (let x0 = 0; x0 < 1200; x0 += 100) for (let i = 0; i <= 10; i++) {
             const t = i / 10;
@@ -621,11 +623,11 @@ if (window.pmLite) document.documentElement.classList.add('pm-lite');
         mand += '<circle r="16"/><circle r="94"/></g></svg>';
         document.body.appendChild(make(`<footer class="pm-foot">${toran}${mand}
             <div class="pm-foot-in">
-              <div><h4>${brand.trim()}</h4><p>${T('foot.about', 'Halls for weddings, receptions, engagements and every celebration. Check a date, send a request, get your QR entry pass.')}</p></div>
+              <div><h4>${safe(brand.trim())}</h4><p>${T('foot.about', 'Halls for weddings, receptions, engagements and every celebration. Check a date, send a request, get your QR entry pass.')}</p></div>
               <div><h5>${T('foot.explore', 'Explore')}</h5>${links}<a href="/recommend">${T('foot.choose', 'Help me choose')}</a></div>
               <div><h5>${T('foot.lang', 'Language')}</h5><a href="?lang=en" onclick="switchLang('en');return false">English</a><a href="?lang=kn" onclick="switchLang('kn');return false">ಕನ್ನಡ</a><a href="?lang=hi" onclick="switchLang('hi');return false">हिन्दी</a></div>
             </div>
-            <div class="pm-foot-base">© ${new Date().getFullYear()} ${brand.trim()}</div></footer>`));
+            <div class="pm-foot-base">© ${new Date().getFullYear()} ${safe(brand.trim())}</div></footer>`));
     }
 })();
 

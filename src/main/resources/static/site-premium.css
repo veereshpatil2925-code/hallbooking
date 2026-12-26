@@ -113,6 +113,8 @@ html body .navbar .btn::after {
 }
 html body .navbar .btn:hover::after, html body .navbar .btn.pm-here::after { transform: scaleX(1); }
 html body .navbar .btn:hover { transform: none; }
+/* the Logout button sits inside a small form; the form itself takes no space */
+html body .navbar .logout-form { display: contents; }
 html body .navbar .text-light { color: var(--ink) !important; }
 @media (max-width: 760px) {
     html body .navbar, html body .navbar.bg-dark { border-radius: 24px; padding: 10px 12px !important; }

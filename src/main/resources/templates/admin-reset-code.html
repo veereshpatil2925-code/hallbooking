@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Password help')}"></head>
+<body>
+<style>
+    .reset-code { font-family: Consolas, 'Courier New', monospace; font-size: 2rem; letter-spacing: .12em; margin: .25rem 0 1rem; }
+</style>
+
+<nav th:replace="~{fragments :: navbar}"></nav>
+
+<div class="container pb-5" style="max-width: 620px;">
+    <div th:replace="~{fragments :: alerts}"></div>
+
+    <h2 class="mb-3">Password help</h2>
+
+    <div class="card p-3 mb-4" th:if="${code != null}">
+        <p class="mb-1">One-time code for <strong th:text="${customer.name}">Name</strong>:</p>
+        <p class="reset-code" th:text="${code}">ABCDE-FGHJK</p>
+        <p class="mb-2">Now call <strong th:text="${customer.phone}">phone</strong> and read the code out.
+            This is the number in the customer's account.</p>
+        <p class="small text-muted mb-0">The code works once, for <span th:text="${minutes}">30</span> minutes.
+            Never give it to somebody who calls or writes from another number.</p>
+    </div>
+
+    <div class="card p-3">
+        <form th:action="@{/admin/reset-code}" method="post">
+            <label class="form-label" for="email">Email of the customer who forgot the password</label>
+            <input id="email" name="email" type="email" class="form-control mb-3" autocomplete="off" required>
+            <button type="submit" class="btn">Make a one-time code</button>
+        </form>
+    </div>
+
+    <p class="mt-3"><a class="btn btn-sm" th:href="@{/admin}">&larr; Back to dashboard</a></p>
+</div>
+</body>
+</html>

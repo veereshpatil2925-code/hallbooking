@@ -45,7 +45,7 @@ export default function Profile() {
       <form className="card form" onSubmit={savePassword}>
         <h2>Change password</h2>
         <label>Current password<input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required /></label>
-        <label>New password<input type="password" autoComplete="new-password" minLength="6" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+        <label>New password<input type="password" autoComplete="new-password" minLength="8" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         <label>Repeat new password<input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required /></label>
         {passMsg && <p className={`msg ${passMsg.ok ? 'ok' : 'error'}`}>{passMsg.text}</p>}
         <button className="btn">Change password</button>

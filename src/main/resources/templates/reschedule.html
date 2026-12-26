@@ -31,7 +31,7 @@
             <form th:action="@{/my-bookings/{id}/reschedule(id=${booking.id})}" method="post">
                 <div class="mb-3">
                     <label class="form-label" for="newDate">New date</label>
-                    <input type="date" id="newDate" name="newDate" class="form-control" th:min="${today}" required>
+                    <input type="date" id="newDate" name="newDate" class="form-control" th:min="${today}" th:max="${lastDay}" required>
                     <div class="small text-danger mt-1" id="dateWarn" aria-live="polite"></div>
                 </div>
                 <div class="alert alert-info small">

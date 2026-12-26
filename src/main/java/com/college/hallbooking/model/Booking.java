@@ -2,12 +2,15 @@ package com.college.hallbooking.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
+import org.hibernate.annotations.DynamicUpdate;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
+@DynamicUpdate   // save only the columns that changed, so two changes at the same moment do not undo each other
 @Table(name = "bookings")
 public class Booking {
 
@@ -76,6 +79,10 @@ public class Booking {
 
     // The first date, kept when the booking is moved to a new date
     private LocalDate originalDate;
+
+    // An approved booking that was moved: the refund % on the day it was moved.
+    // Moving the date can never give a better refund than this. Empty = no limit.
+    private Integer refundCap;
 
     // When the admin approved it (used to cancel bookings left unpaid too long)
     private LocalDateTime approvedAt;
@@ -152,6 +159,9 @@ public class Booking {
 
     public LocalDate getOriginalDate() { return originalDate; }
     public void setOriginalDate(LocalDate originalDate) { this.originalDate = originalDate; }
+
+    public Integer getRefundCap() { return refundCap; }
+    public void setRefundCap(Integer refundCap) { this.refundCap = refundCap; }
 
     public LocalDateTime getApprovedAt() { return approvedAt; }
     public void setApprovedAt(LocalDateTime approvedAt) { this.approvedAt = approvedAt; }

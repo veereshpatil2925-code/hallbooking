@@ -20,6 +20,13 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${admin.initial-password:}")
     private String initialAdminPassword;
 
+    // Also from settings, so no private email or phone number is written in the code
+    @Value("${admin.email:admin@hall.com}")
+    private String adminEmail;
+
+    @Value("${admin.phone:0000000000}")
+    private String adminPhone;
+
     public DataInitializer(UserRepository userRepository,
                            HallRepository hallRepository,
                            PasswordEncoder passwordEncoder) {
@@ -30,10 +37,10 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (!userRepository.existsByEmail("admin@hall.com")) {
+        if (userRepository.findByRole("ADMIN").isEmpty() && !userRepository.existsByEmail(adminEmail.trim().toLowerCase())) {
             User admin = new User();
             admin.setName("Admin");
-            admin.setEmail("admin@hall.com");
+            admin.setEmail(adminEmail.trim().toLowerCase());
             String password = initialAdminPassword;
             if (password == null || password.isBlank()) {
                 // No password set in secrets.properties: make a random one and show it once in the log
@@ -42,7 +49,7 @@ public class DataInitializer implements CommandLineRunner {
                         + "  (log in and change it on the Profile page) ====");
             }
             admin.setPassword(passwordEncoder.encode(password));
-            admin.setPhone("8217406982");
+            admin.setPhone(adminPhone.trim());
             admin.setRole("ADMIN");
             userRepository.save(admin);
         }

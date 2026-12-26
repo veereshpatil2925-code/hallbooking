@@ -224,7 +224,7 @@ public class AdminController {
     // One safe spreadsheet cell
     private static String cell(Object value) {
         String text = value == null ? "" : value.toString();
-        if (!text.isEmpty() && "=+-@".indexOf(text.charAt(0)) >= 0) {
+        if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0) {
             text = "'" + text; // stops Excel treating it as a formula
         }
         return "\"" + text.replace("\"", "\"\"") + "\"";

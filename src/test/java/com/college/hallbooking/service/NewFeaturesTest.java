@@ -97,7 +97,7 @@ class NewFeaturesTest {
     @Test
     void cancellingMarksPartRefund() {
         Booking b = booking("APPROVED", "PAID", 10);
-        when(bookingRepository.findById(1L)).thenReturn(Optional.of(b));
+        when(bookingRepository.lockById(1L)).thenReturn(Optional.of(b));
         service.cancelBooking(1L, 7L);
         assertEquals("CANCELLED", b.getStatus());
         assertEquals("PARTLY_REFUNDED", b.getPaymentStatus());
@@ -106,7 +106,7 @@ class NewFeaturesTest {
 
     @Test
     void someoneElseCannotCancel() {
-        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking("PENDING", "UNPAID", 20)));
+        when(bookingRepository.lockById(1L)).thenReturn(Optional.of(booking("PENDING", "UNPAID", 20)));
         assertThrows(IllegalStateException.class, () -> service.cancelBooking(1L, 99L));
     }
 
@@ -135,7 +135,7 @@ class NewFeaturesTest {
 
     @Test
     void cannotMoveToABookedDay() {
-        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking("APPROVED", "PAID", 20)));
+        when(bookingRepository.lockById(1L)).thenReturn(Optional.of(booking("APPROVED", "PAID", 20)));
         when(hallRepository.lockById(1L)).thenReturn(Optional.of(hall));
         when(bookingRepository.existsByHallIdAndEventDateAndStatusIn(eq(1L), any(), anyList())).thenReturn(true);
         assertThrows(IllegalStateException.class,
@@ -147,7 +147,7 @@ class NewFeaturesTest {
         Booking b = booking("APPROVED", "PAID", 20);
         LocalDate oldDate = b.getEventDate();
         LocalDate newDate = LocalDate.now().plusDays(30);
-        when(bookingRepository.findById(1L)).thenReturn(Optional.of(b));
+        when(bookingRepository.lockById(1L)).thenReturn(Optional.of(b));
         when(hallRepository.lockById(1L)).thenReturn(Optional.of(hall));
         when(bookingRepository.existsByHallIdAndEventDateAndStatusIn(eq(1L), any(), anyList())).thenReturn(false);
 

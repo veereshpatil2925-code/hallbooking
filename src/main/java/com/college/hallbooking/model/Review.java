@@ -16,6 +16,9 @@ public class Review {
 
     private String userName;
 
+    // Who wrote it (empty for old reviews). One customer can review a hall only once.
+    private Long userId;
+
     // Stars from 1 to 5
     private int rating;
 
@@ -32,6 +35,9 @@ public class Review {
 
     public String getUserName() { return userName; }
     public void setUserName(String userName) { this.userName = userName; }
+
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
 
     public int getRating() { return rating; }
     public void setRating(int rating) { this.rating = rating; }

@@ -73,7 +73,7 @@ The application is fully localised in **English, Kannada and Hindi**, and expose
 <tr valign="top">
 <td>
 
-- Registration, login and password reset
+- Registration, login and password reset with a one-time code
 - Hall listing with photo and panorama galleries
 - Personalised hall recommendations
 - Live availability and booked-date calendar
@@ -82,7 +82,7 @@ The application is fully localised in **English, Kannada and Hindi**, and expose
 - Downloadable receipt with QR code
 - Reschedule or cancel bookings
 - Waitlist for fully booked dates
-- Star ratings and reviews
+- Star ratings and reviews from customers who had an event at the hall
 - In-app notifications and event reminders
 - Profile and password management
 
@@ -133,6 +133,8 @@ Payment status is tracked separately as **UNPAID → PAID → REFUNDED**.
 | Paid and approved, 7 to 29 days before the event | **50%** |
 | Paid and approved, less than 7 days before the event | **0%** |
 | Not paid online | Nothing to refund |
+
+Moving an approved booking to another date never raises the refund.
 
 ---
 
@@ -236,10 +238,14 @@ erDiagram
 
 ## Security
 
-- Passwords are hashed with **BCrypt** and never stored in plain text
-- **Brute-force protection**: an account is blocked for 15 minutes after too many failed logins or reset attempts
+- Passwords are hashed with **BCrypt**; new passwords need 8 or more characters and cannot be a common one
+- **Brute-force protection**: a device is blocked for 15 minutes after too many failed logins, reset codes or coupon codes, without locking the real owner out
+- **Password reset** needs a one-time code that the administrator reads out on the customer's registered phone number
+- Changing a password logs out every other device
 - **Role-based access** separates customer pages from admin pages
 - Receipts can only be opened by the booking owner or an administrator
+- **CSRF protection** on every form, and a Content-Security-Policy against framing
+- **No double booking**: bookings, payments and approvals lock their database rows (tested on MySQL and TiDB)
 - Credentials are loaded from an untracked `secrets.properties` file or from environment variables
 
 ---
@@ -294,7 +300,10 @@ ADMIN_INITIAL_PASSWORD=choose_an_admin_password
 |:--|:--|
 | `DB_USERNAME` | MySQL username |
 | `DB_PASSWORD` | MySQL password |
-| `ADMIN_INITIAL_PASSWORD` | Password for the admin account (`admin@hall.com`) created on first start |
+| `ADMIN_INITIAL_PASSWORD` | Password for the admin account created on first start |
+| `ADMIN_EMAIL` | Optional: login email of that admin account (default `admin@hall.com`) |
+| `ADMIN_PHONE` | Optional: phone number of that admin account (10 digits) |
+| `OFFICE_PHONE` | Optional: phone number shown on the "Forgot password" page |
 
 > [!WARNING]
 > `secrets.properties` contains credentials and must never be committed.
@@ -330,7 +339,7 @@ docker run -p 8080:8080 \
 mvnw.cmd test
 ```
 
-The test suite covers the booking service, the login-attempt limiter, the refund policy, rescheduling rules, scheduled reminders, auto-cancellation and reports.
+The test suite covers the booking service, the login-attempt limiter, password rules and reset codes, the refund policy, rescheduling rules, review rules, scheduled reminders, auto-cancellation and reports.
 
 ---
 

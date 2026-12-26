@@ -5,6 +5,7 @@ import com.college.hallbooking.model.Review;
 import com.college.hallbooking.model.User;
 import com.college.hallbooking.repository.HallRepository;
 import com.college.hallbooking.repository.ReviewRepository;
+import com.college.hallbooking.service.ReviewService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -17,10 +18,13 @@ public class ReviewController {
 
     private final HallRepository hallRepository;
     private final ReviewRepository reviewRepository;
+    private final ReviewService reviewService;
 
-    public ReviewController(HallRepository hallRepository, ReviewRepository reviewRepository) {
+    public ReviewController(HallRepository hallRepository, ReviewRepository reviewRepository,
+                            ReviewService reviewService) {
         this.hallRepository = hallRepository;
         this.reviewRepository = reviewRepository;
+        this.reviewService = reviewService;
     }
 
     // Show the reviews of one hall
@@ -37,6 +41,10 @@ public class ReviewController {
         model.addAttribute("hall", hall);
         model.addAttribute("reviews", reviews);
         model.addAttribute("average", average);
+        // The form is shown only to customers who had an event here and have not reviewed it yet
+        if (model.getAttribute("currentUser") instanceof User user) {
+            model.addAttribute("reviewBlock", reviewService.reviewBlock(user.getId(), hallId));
+        }
         return "reviews";
     }
 
@@ -56,20 +64,12 @@ public class ReviewController {
             return "redirect:/our-halls";
         }
 
-        String text = comment.trim();
-        if (rating < 1 || rating > 5 || text.isEmpty() || text.length() > 500) {
-            ra.addFlashAttribute("errorMessage", "Choose 1 to 5 stars and write a short comment.");
-            return "redirect:/reviews/" + hallId;
+        try {
+            reviewService.add(user, hallId, rating, comment);
+            ra.addFlashAttribute("successMessage", "Thank you for your review!");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            ra.addFlashAttribute("errorMessage", e.getMessage());
         }
-
-        Review review = new Review();
-        review.setHallId(hallId);
-        review.setUserName(user.getName());
-        review.setRating(rating);
-        review.setComment(text);
-        reviewRepository.save(review);
-
-        ra.addFlashAttribute("successMessage", "Thank you for your review!");
         return "redirect:/reviews/" + hallId;
     }
 }

@@ -17,7 +17,7 @@
             <form th:action="@{/halls/{id}/book(id=${hall.id})}" method="post">
                 <div class="mb-3">
                     <label class="form-label" th:text="#{bk.date}">Event date</label>
-                    <input type="date" name="eventDate" class="form-control" th:min="${today}" th:value="${presetDate}" required>
+                    <input type="date" name="eventDate" class="form-control" th:min="${today}" th:max="${lastDay}" th:value="${presetDate}" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label" th:text="#{bk.type}">Event type</label>

@@ -9,6 +9,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 // Spring Security: who may open which pages, and protection for every form (CSRF).
 // Logging in is done by AuthController (it also counts wrong attempts), which tells Spring Security the role.
@@ -60,7 +61,7 @@ public class WebSecurityConfig {
             // the React app reads the XSRF-TOKEN cookie and sends it back in the X-XSRF-TOKEN header
             .csrf(csrf -> csrf.spa())
 
-            // We use our own login page and logout link
+            // We use our own login page and logout button
             .formLogin(form -> form.disable())
             .httpBasic(basic -> basic.disable())
             .logout(logout -> logout.disable())
@@ -68,7 +69,12 @@ public class WebSecurityConfig {
             // Let the browser keep pictures and styles (our NoCacheConfig handles private pages)
             .headers(headers -> headers
                 .cacheControl(cache -> cache.disable())
-                .frameOptions(frame -> frame.sameOrigin()));
+                .frameOptions(frame -> frame.sameOrigin())
+                // Other websites cannot put our pages in a frame, change where our links go, or load plugins
+                .contentSecurityPolicy(csp -> csp.policyDirectives(
+                        "frame-ancestors 'self'; base-uri 'self'; object-src 'none'"))
+                // Other websites see only our site name, not the full page address
+                .referrerPolicy(ref -> ref.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)));
         return http.build();
     }
 

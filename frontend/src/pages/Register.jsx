@@ -31,7 +31,7 @@ export default function Register() {
         <label>Name<input autoComplete="name" value={form.name} onChange={set('name')} required maxLength="80" /></label>
         <label>Email<input type="email" autoComplete="email" value={form.email} onChange={set('email')} required /></label>
         <label>Phone (10 digits)<input type="tel" inputMode="numeric" autoComplete="tel" pattern="[0-9]{10}" value={form.phone} onChange={set('phone')} required /></label>
-        <label>Password (at least 6 characters)<input type="password" autoComplete="new-password" minLength="6" value={form.password} onChange={set('password')} required /></label>
+        <label>Password (at least 8 characters)<input type="password" autoComplete="new-password" minLength="8" value={form.password} onChange={set('password')} required /></label>
         {error && <p className="msg error" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
         <p className="small">Already have an account? <Link to="/login">Log in</Link></p>

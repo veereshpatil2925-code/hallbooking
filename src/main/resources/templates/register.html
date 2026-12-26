@@ -11,7 +11,7 @@
       <form th:action="@{/register}" th:object="${user}" method="post">
         <div class="mb-3">
           <label class="form-label" th:text="#{register.name}">Full name</label>
-          <input type="text" class="form-control" th:field="*{name}">
+          <input type="text" class="form-control" maxlength="80" th:field="*{name}">
           <div class="text-danger small" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
         </div>
         <div class="mb-3">
@@ -25,8 +25,8 @@
           <div class="text-danger small" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
         </div>
         <div class="mb-3">
-          <label class="form-label" th:text="#{register.password}">Password (min 6 characters)</label>
-          <input type="password" class="form-control" th:field="*{password}">
+          <label class="form-label" th:text="#{register.password}">Password (min 8 characters)</label>
+          <input type="password" class="form-control" minlength="8" autocomplete="new-password" th:field="*{password}">
           <div class="text-danger small" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
         </div>
         <button class="btn btn-primary w-100" type="submit" th:text="#{register.button}">Register</button>

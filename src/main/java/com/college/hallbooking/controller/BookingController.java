@@ -5,6 +5,8 @@ import com.college.hallbooking.model.Hall;
 import com.college.hallbooking.model.User;
 import com.college.hallbooking.repository.HallRepository;
 import com.college.hallbooking.service.BookingService;
+import com.college.hallbooking.service.LoginAttemptService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
@@ -26,10 +28,12 @@ public class BookingController {
 
     private final BookingService bookingService;
     private final HallRepository hallRepository;
+    private final LoginAttemptService attempts;
 
-    public BookingController(BookingService bookingService, HallRepository hallRepository) {
+    public BookingController(BookingService bookingService, HallRepository hallRepository, LoginAttemptService attempts) {
         this.bookingService = bookingService;
         this.hallRepository = hallRepository;
+        this.attempts = attempts;
     }
 
     @GetMapping("/halls/{id}/book")
@@ -46,6 +50,7 @@ public class BookingController {
         }
         model.addAttribute("hall", hall);
         model.addAttribute("today", LocalDate.now().toString());
+        model.addAttribute("lastDay", LocalDate.now().plusDays(BookingService.MAX_DAYS_AHEAD).toString());
         model.addAttribute("addOns", BookingService.ADD_ONS);
         model.addAttribute("weekendExtra", BookingService.WEEKEND_EXTRA_PERCENT);
         model.addAttribute("festivalDates", bookingService.getFestivalDates(id));
@@ -66,6 +71,7 @@ public class BookingController {
                        @RequestParam(value = "addOns", required = false) List<String> addOns,
                        @RequestParam(value = "couponCode", required = false) String couponCode,
                        HttpSession session,
+                       HttpServletRequest request,
                        RedirectAttributes ra) {
         User user = (User) session.getAttribute("user");
         if (user == null) {
@@ -94,10 +100,20 @@ public class BookingController {
         booking.setAddOns(extras.isEmpty() ? null : String.join(", ", extras));
         booking.setCouponCode(couponCode == null || couponCode.isBlank() ? null : couponCode.trim().toUpperCase());
 
+        String device = request.getRemoteAddr();
+        if (booking.getCouponCode() != null
+                && attempts.minutesBlocked("coupon", device, LoginAttemptService.MAX_COUPON_TRIES) > 0) {
+            ra.addFlashAttribute("errorMessage", "Too many wrong codes. Please book without a coupon or try again later.");
+            return backToForm;
+        }
+
         Booking saved;
         try {
             saved = bookingService.createBooking(user, hall, booking);
         } catch (IllegalArgumentException | IllegalStateException e) {
+            if (e instanceof BookingService.UnknownCouponException) {
+                attempts.count("coupon", device);
+            }
             ra.addFlashAttribute("errorMessage", e.getMessage());
             return backToForm;
         }
@@ -168,6 +184,7 @@ public class BookingController {
         Long hallId = booking.getHall().getId();
         model.addAttribute("booking", booking);
         model.addAttribute("today", LocalDate.now().toString());
+        model.addAttribute("lastDay", LocalDate.now().plusDays(BookingService.MAX_DAYS_AHEAD).toString());
         model.addAttribute("bookedDates", bookingService.getBookedDates(hallId));
         model.addAttribute("closedDates", bookingService.getClosedDates(hallId));
         return "reschedule";

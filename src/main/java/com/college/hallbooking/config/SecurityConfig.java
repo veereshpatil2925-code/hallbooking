@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -24,8 +25,9 @@ public class SecurityConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // 0. Reload the logged-in user from the database on every page, so name/role changes
-        //    show at once and a deleted account is logged out
+        // 1. Reload the logged-in user from the database on every page, so name/role changes
+        //    show at once, and a deleted account is logged out. If the password was changed on
+        //    another device, this device is logged out too (it still remembers the old password).
         registry.addInterceptor(new HandlerInterceptor() {
             @Override
             public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
@@ -34,8 +36,9 @@ public class SecurityConfig implements WebMvcConfigurer {
                     return true;
                 }
                 User fresh = userRepository.findById(old.getId()).orElse(null);
-                if (fresh == null) {
-                    session.removeAttribute("user");
+                if (fresh == null || !fresh.getPassword().equals(old.getPassword())) {
+                    session.invalidate();
+                    SecurityContextHolder.clearContext();
                 } else {
                     session.setAttribute("user", fresh);
                 }
